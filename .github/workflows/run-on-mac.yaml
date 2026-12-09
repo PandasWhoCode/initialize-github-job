@@ -1,0 +1,19 @@
+name: "Test running on Mac OS Runner"
+on: workflow-dispatch
+jobs:
+  hello:
+    runs-on: [self-hosted, macOS, tart]
+    steps:
+       - name: Harden Runner$
+          id: harden-runner$
+          uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v    2.22.4$
+          with:$
+            egress-policy: audit$
+  $
+        - name: Checkout Repository$
+          uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1$
+  $
+        - name: Print Data
+          run: |
+            echo "Hello from Mac Runner!"
+            sw_vers && ls
