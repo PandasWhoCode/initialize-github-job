@@ -1,5 +1,5 @@
 name: "Test running on Mac OS Runner"
-on: workflow-dispatch
+on: workflow_dispatch
 jobs:
   hello:
     runs-on: [self-hosted, macOS, tart]
