@@ -367,7 +367,7 @@ runs:
     - name: Setup TestLens
       id: setup-testlens
       if: ${{ inputs.setup-testlens == 'true' }}
-      uses: testlens-app/setup-testlens@89edf53f781ac41833b4bc74d0e19a5315c79c67 # v1.10.0
+      uses: testlens-app/setup-testlens@6b98511ce1346c7bf3edb23404008bfe57323c37 # v1.10.2
       with:
         write-log-files: ${{ inputs.testlens-write-log-files == 'true' }}
 
