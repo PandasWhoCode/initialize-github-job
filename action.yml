@@ -348,7 +348,7 @@ runs:
     - name: Setup Gradle
       id: setup-gradle
       if: ${{ inputs.setup-gradle == 'true' }}
-      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      uses: step-security/gradle-actions/setup-gradle@2dbaa2a58bd4447c762ed6e6a89a25f7c2a85f80 # v5.0.1
       with:
         cache-read-only: ${{ inputs.gradle-cache-read-only == 'true' }}
         cache-write-only: ${{ inputs.cache-write-only == 'true' }}
@@ -445,7 +445,7 @@ runs:
     - name: Setup Rust
       id: setup-rust
       if: ${{ inputs.setup-rust == 'true' }}
-      uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      uses: step-security/dtolnay-rust-toolchain@b359fd585504ce357228f3cd44e1f2b184083459 # v1.0.1
       with:
         toolchain: ${{ inputs.rust-version }}
         targets: ${{ inputs.rust-targets || '' }}
@@ -487,7 +487,7 @@ runs:
     - name: Setup Task
       id: setup-task
       if: ${{ inputs.setup-task == 'true' }}
-      uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+      uses: step-security/go-task-setup-task@dd101f23669823438597b4ef3482fabd64e6055b # v2.2.0
       with:
         version: ${{ inputs.task-version }}
         repo-token: ${{ inputs.checkout-token }}
@@ -690,7 +690,7 @@ runs:
     - name: Install KubeCtl
       id: setup-kubectl
       if: ${{ inputs.setup-kubectl == 'true' }}
-      uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5.2.0
+      uses: step-security/setup-kubectl@fdd30c5ae990e05271b3bde363e8b9cdeb1eb400 # v5.2.0
       with:
         version: ${{ inputs.kubectl-version }}
 
