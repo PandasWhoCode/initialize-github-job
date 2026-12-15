@@ -274,7 +274,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 - uses: PandasWhoCode/initialize-github-job@v1
   with:
     setup-python: 'true'
-    python-version: '3.12'
+    python-version: '3.14'
     python-cache: 'pip'
 ```
 
@@ -288,7 +288,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
     node-version: '20'
     node-cache: 'npm'
     setup-python: 'true'
-    python-version: '3.12'
+    python-version: '3.14'
     python-cache: 'pip'
     setup-semver: 'true'
     setup-deterministic-zip: 'true'
