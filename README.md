@@ -82,6 +82,14 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | node-cache        | Package manager for caching (npm, yarn, pnpm)                        | No       | -                             |
 | node-check-latest | Whether to check for the latest Node.js version                      | No       | -                             |
 | node-registry     | Registry URL to use for Node.js package installation and publishing  | No       | `https://registry.npmjs.org/` |
+| setup-pnpm        | Whether to setup pnpm (automatic when `node-cache` is `pnpm`)        | No       | false                         |
+| pnpm-version      | pnpm version to install (e.g. `10.34.10`)                            | No       | from `package.json`           |
+
+> `actions/setup-node` needs `pnpm` on the `PATH` to locate the pnpm cache, so pnpm is installed
+> before Node.js whenever `setup-pnpm` is `true` or `node-cache` is `pnpm`. With no `pnpm-version`,
+> the version comes from the `packageManager` (or `devEngines.packageManager`) field of the
+> `package.json` under `checkout-path`; if neither is set, the step fails. Don't set both
+> `pnpm-version` and `packageManager` to different versions; pnpm's installer rejects the mismatch.
 
 **Python**
 
@@ -305,6 +313,20 @@ the file.
     setup-node: 'true'
     node-version-file: '.nvmrc'
     node-cache: 'npm'
+```
+
+**Node.js Project with pnpm**
+
+pnpm is installed automatically when `node-cache` is `pnpm`, using the version in `package.json`'s
+`packageManager` field (or `pnpm-version`, if set).
+
+```yaml
+- uses: PandasWhoCode/initialize-github-job@v1
+  with:
+    checkout: 'true'
+    setup-node: 'true'
+    node-version: '22'
+    node-cache: 'pnpm'
 ```
 
 **Java with Gradle**

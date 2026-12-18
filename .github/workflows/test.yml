@@ -388,6 +388,90 @@ jobs:
             exit 1
           fi
 
+  # Regression test for #53: node-cache: pnpm used to fail because pnpm was not installed.
+  test-setup-node-pnpm-cache:
+    name: Test Setup Node.js Action (pnpm cache)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # setup-node's pnpm cache needs a lockfile to hash, and pnpm's version comes from packageManager.
+      - name: Write package.json and pnpm-lock.yaml
+        run: |
+          cat > package.json <<'JSON'
+          {
+            "name": "pnpm-cache-test",
+            "private": true,
+            "packageManager": "pnpm@11.29.1"
+          }
+          JSON
+          cat > pnpm-lock.yaml <<'YAML'
+          lockfileVersion: '9.0'
+
+          settings:
+            autoInstallPeers: true
+            excludeLinksFromLockfile: false
+
+          importers:
+
+            .: {}
+          YAML
+
+      - name: Run Setup Node.js Action (pnpm cache)
+        uses: ./
+        with:
+          setup-node: true
+          node-version: '22'
+          node-cache: 'pnpm'
+
+      - name: Verify pnpm Version Matches packageManager
+        env:
+          EXPECTED_VERSION: 11.29.1
+        run: |
+          ACTUAL="$(pnpm --version)"
+          echo "pnpm reported: ${ACTUAL}"
+          if [ "${ACTUAL}" != "${EXPECTED_VERSION}" ]; then
+            echo "Expected pnpm version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+  test-setup-pnpm-custom-version:
+    name: Test Setup pnpm (custom version)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup pnpm Action (explicit version)
+        uses: ./
+        with:
+          setup-pnpm: true
+          pnpm-version: '10.34.10'
+
+      - name: Verify pnpm Version Matches Input
+        env:
+          EXPECTED_VERSION: 10.34.10
+        run: |
+          ACTUAL="$(pnpm --version)"
+          echo "pnpm reported: ${ACTUAL}"
+          if [ "${ACTUAL}" != "${EXPECTED_VERSION}" ]; then
+            echo "Expected pnpm version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
   test-setup-python:
     name: Test Setup Python Action
     runs-on: ubuntu-latest

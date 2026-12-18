@@ -67,6 +67,17 @@ inputs:
   node-registry:
     description: 'The registry URL to use for Node.js package installation and publishing'
     required: false
+  setup-pnpm:
+    description: >
+      Whether to setup pnpm. pnpm is also installed automatically when setup-node is true and
+      node-cache is pnpm, since setup-node needs pnpm on the PATH to locate its cache.
+    required: false
+    default: 'false'
+  pnpm-version:
+    description: >
+      pnpm version to install (e.g. 10.34.10). When empty, the version is read from the
+      packageManager (or devEngines.packageManager) field of package.json under checkout-path.
+    required: false
   setup-java:
     description: 'Whether to setup Java'
     required: false
@@ -416,6 +427,27 @@ runs:
       uses: testlens-app/setup-testlens@6b98511ce1346c7bf3edb23404008bfe57323c37 # v1.10.2
       with:
         write-log-files: ${{ inputs.testlens-write-log-files == 'true' }}
+
+    - name: Set Up pnpm Parameters
+      id: setup-pnpm-params
+      if: ${{ inputs.setup-pnpm == 'true' || (inputs.setup-node == 'true' && inputs.node-cache == 'pnpm') }}
+      shell: bash
+      env:
+        PNPM_VERSION: ${{ inputs.pnpm-version }}
+        PACKAGE_JSON_FILE: ${{ inputs.checkout-path }}/package.json
+      run: |
+        echo "::group::Setting up pnpm"
+        echo "Version: ${PNPM_VERSION:-(from ${PACKAGE_JSON_FILE})}"
+        echo "::endgroup::"
+
+    # setup-node runs `pnpm store path` to locate the pnpm cache, so pnpm must be installed first.
+    - name: Install pnpm
+      id: setup-pnpm
+      if: ${{ inputs.setup-pnpm == 'true' || (inputs.setup-node == 'true' && inputs.node-cache == 'pnpm') }}
+      uses: step-security/action-setup@63a18b8579c91d195ffdbd11e1fdf0c2b9700865 # v6.1.1
+      with:
+        version: ${{ inputs.pnpm-version }}
+        package_json_file: ${{ inputs.checkout-path }}/package.json
 
     - name: Set Up NodeJS Parameters
       id: setup-node-params
