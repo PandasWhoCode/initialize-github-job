@@ -57,13 +57,19 @@ Common steps for initializing a job for GitHub actions. This composite action co
 
 **Gradle**
 
-| Input                  | Description                                                                                | Required | Default |
-|------------------------|--------------------------------------------------------------------------------------------|----------|---------|
-| setup-gradle           | Whether to setup Gradle                                                                    | No       | -       |
-| gradle-version         | Gradle version to use                                                                      | No       | wrapper |
-| gradle-cache-disabled  | Whether to disable Gradle caching                                                          | No       | false   |
-| gradle-cache-read-only | Whether to use read-only caching for Gradle                                                | No       | -       |
-| cache-write-only       | When true, entries will not be restored from cache but will be saved at the end of the Job | No       | false   |
+| Input                  | Description                                                                                | Required | Default  |
+|------------------------|--------------------------------------------------------------------------------------------|----------|----------|
+| setup-gradle           | Whether to setup Gradle                                                                    | No       | -        |
+| gradle-version         | Gradle version to use                                                                      | No       | wrapper  |
+| gradle-cache-disabled  | Whether to disable Gradle caching                                                          | No       | false    |
+| gradle-cache-read-only | Whether to use read-only caching for Gradle                                                | No       | See note |
+| cache-write-only       | When true, entries will not be restored from cache but will be saved at the end of the Job | No       | false    |
+
+> [!NOTE]
+> `gradle-cache-read-only` defaults to the same value as `setup-gradle`: `false` on the repository's
+> default branch and `true` on every other branch, including pull requests. Only default-branch
+> runs write to the Gradle cache, so other branches cannot evict its entries. Set it to `'false'`
+> to let every branch write to the cache.
 
 **TestLens**
 
