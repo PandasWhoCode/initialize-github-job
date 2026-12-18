@@ -7,7 +7,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 - Security hardening with Step Security's Harden Runner (configurable egress policy)
 - Repository checkout with configurable options
 - Multi-language support (Node.js, Java, Python, Go, Rust, Swift)
-- Build tool setup (Gradle, Task, gomplate, jq, kubectl, Teleport, Helm, kind)
+- Build tool setup (Gradle, Task, gomplate, jq, kubectl, Teleport, Helm, kind, Foundry)
 - Automatic caching for dependencies and build artifacts
 
 ## Usage
@@ -211,6 +211,16 @@ Common steps for initializing a job for GitHub actions. This composite action co
 > `setup-kind` installs the `kind` binary only; it does not create a cluster. Run
 > `kind create cluster` in a later step when you need one. kind's installer also puts `kubectl`
 > on the `PATH`, pinned to the `kubectl-version` input, so the two stay in step.
+
+**Foundry**
+
+| Input                      | Description                                                  | Required | Default                               |
+|----------------------------|--------------------------------------------------------------|----------|---------------------------------------|
+| setup-foundry              | Whether to setup Foundry (forge, cast, anvil, chisel)        | No       | false                                 |
+| foundry-version            | Foundry version to use (e.g. `v1.11.0`, `stable`, `nightly`) | No       | v1.11.0                               |
+| foundry-cache              | Whether to cache Foundry data (RPC responses, Etherscan)     | No       | true                                  |
+| foundry-cache-key          | Cache key for Foundry data                                   | No       | `${{ github.job }}-${{ github.sha }}` |
+| foundry-cache-restore-keys | Newline-separated cache restore keys for Foundry data        | No       | `${{ github.job }}-`                  |
 
 ### Outputs
 

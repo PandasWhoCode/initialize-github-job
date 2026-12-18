@@ -223,6 +223,28 @@ inputs:
     description: 'kind version to use (e.g. v0.33.0)'
     required: false
     default: 'v0.33.0'
+  setup-foundry:
+    description: 'Whether to setup Foundry (forge, cast, anvil, chisel)'
+    required: false
+    default: 'false'
+  foundry-version:
+    description: 'Foundry version to use (e.g. v1.11.0, stable, nightly)'
+    required: false
+    default: 'v1.11.0'
+  foundry-cache:
+    description: 'Whether to cache Foundry data (RPC responses and Etherscan artifacts)'
+    required: false
+    default: 'true'
+  foundry-cache-key:
+    description: 'Cache key for Foundry data. Defaults to the job id and commit SHA, as in foundry-toolchain.'
+    required: false
+    default: ${{ github.job }}-${{ github.sha }}
+  foundry-cache-restore-keys:
+    description: >
+      Newline-separated cache restore keys for Foundry data.
+      Defaults to the job id prefix, as in foundry-toolchain.
+    required: false
+    default: ${{ github.job }}-
 
 # expose outputs from the sub-actions
 outputs:
@@ -781,6 +803,33 @@ runs:
       uses: teleport-actions/setup@10b5e9f760190f027a1e04e342178d8d6e7eae30 # v2.0.0
       with:
         version: ${{ inputs.teleport-version }}
+
+    - name: Set Up Foundry Parameters
+      id: setup-foundry-params
+      if: ${{ inputs.setup-foundry == 'true' }}
+      shell: bash
+      env:
+        FOUNDRY_VERSION: ${{ inputs.foundry-version }}
+        FOUNDRY_CACHE: ${{ inputs.foundry-cache }}
+        FOUNDRY_CACHE_KEY: ${{ inputs.foundry-cache-key }}
+        FOUNDRY_CACHE_RESTORE_KEYS: ${{ inputs.foundry-cache-restore-keys }}
+      run: |
+        echo "::group::Setting up Foundry"
+        echo "Version: ${FOUNDRY_VERSION}"
+        echo "Cache: ${FOUNDRY_CACHE}"
+        echo "Cache Key: ${FOUNDRY_CACHE_KEY}"
+        echo "Cache Restore Keys: ${FOUNDRY_CACHE_RESTORE_KEYS}"
+        echo "::endgroup::"
+
+    - name: Install Foundry
+      id: setup-foundry
+      if: ${{ inputs.setup-foundry == 'true' }}
+      uses: step-security/foundry-toolchain@c3934a1bf53dee3a9f80573e6b9581e9422319be # v1.9.2
+      with:
+        version: ${{ inputs.foundry-version }}
+        cache: ${{ inputs.foundry-cache == 'true' }}
+        cache-key: ${{ inputs.foundry-cache-key }}
+        cache-restore-keys: ${{ inputs.foundry-cache-restore-keys }}
 
 branding:
   icon: 'arrow-up-right'

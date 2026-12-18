@@ -74,6 +74,8 @@ jobs:
           helm-version: 'v4.3.3'
           setup-kind: true
           kind-version: 'v0.33.0'
+          setup-foundry: true
+          foundry-version: 'v1.11.0'
 
       - name: Verify Setup
         run: |
@@ -152,6 +154,11 @@ jobs:
           echo "::endgroup::"
           echo "::group::Verify kind Installation"
             kind version
+          echo "::endgroup::"
+          echo "::group::Verify Foundry Installation"
+            forge --version
+            cast --version
+            anvil --version
           echo "::endgroup::"
 
   test-egress-policy:
@@ -993,3 +1000,66 @@ jobs:
               exit 1
               ;;
           esac
+
+  test-setup-foundry:
+    name: Test Setup Foundry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup Foundry Action
+        uses: ./
+        with:
+          setup-foundry: true
+
+      - name: Verify Foundry Version Matches Default
+        env:
+          EXPECTED_VERSION: 1.11.0
+        run: |
+          ACTUAL="$(forge --version)"
+          echo "forge reported: ${ACTUAL}"
+          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+            echo "Expected forge version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+          cast --version
+          anvil --version
+
+  test-setup-foundry-custom-version:
+    name: Test Setup Foundry (custom version)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup Foundry Action (non-default version and cache keys)
+        uses: ./
+        with:
+          setup-foundry: true
+          foundry-version: 'v1.10.1'
+          foundry-cache-key: foundry-custom-${{ github.run_id }}
+          foundry-cache-restore-keys: foundry-custom-
+
+      - name: Verify Foundry Version Matches Input
+        env:
+          EXPECTED_VERSION: 1.10.1
+        run: |
+          ACTUAL="$(forge --version)"
+          echo "forge reported: ${ACTUAL}"
+          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+            echo "Expected forge version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
