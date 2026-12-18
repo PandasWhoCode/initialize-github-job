@@ -53,6 +53,11 @@ inputs:
   node-version:
     description: 'Node.js version to use'
     required: false
+  node-version-file:
+    description: >
+      File containing the Node.js version to use (e.g. .nvmrc, .node-version, package.json).
+      Ignored by setup-node when node-version is also set.
+    required: false
   node-cache:
     description: 'Used to specify a package manager for caching (npm, yarn, pnpm)'
     required: false
@@ -394,9 +399,12 @@ runs:
       id: setup-node-params
       if: ${{ inputs.setup-node == 'true' }}
       shell: bash
+      env:
+        NODE_VERSION_FILE: ${{ inputs.node-version-file }}
       run: |
         echo "::group::Setting up NodeJS."
         echo "Version: ${{ inputs.node-version }}"
+        echo "Version File: ${NODE_VERSION_FILE}"
         echo "Cache: ${{ inputs.node-cache }}"
         echo "Check Latest: ${{ inputs.node-check-latest }}"
         echo "Registry URL: ${{ inputs.node-registry || 'https://registry.npmjs.org/' }}"
@@ -408,6 +416,7 @@ runs:
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version-file }}
         cache: ${{ inputs.node-cache }}
         check-latest: ${{ inputs.node-check-latest == 'true' }}
         registry-url: ${{ inputs.node-registry || 'https://registry.npmjs.org/' }}

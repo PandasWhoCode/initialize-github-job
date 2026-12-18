@@ -343,6 +343,44 @@ jobs:
           node -v
           npm -v
 
+  test-setup-node-version-file:
+    name: Test Setup Node.js Action (version file)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # An exact version the runner does not ship, so a match proves it was read from the file.
+      - name: Write .nvmrc
+        run: |
+          echo "22.12.0" > .nvmrc
+
+      - name: Run Setup Node.js Action (version file)
+        uses: ./
+        id: test-setup-node-version-file
+        with:
+          setup-node: true
+          node-version-file: '.nvmrc'
+
+      - name: Verify Node.js Version Matches .nvmrc
+        env:
+          EXPECTED_VERSION: v22.12.0
+          REPORTED_VERSION: ${{ steps.test-setup-node-version-file.outputs.node-version }}
+        run: |
+          ACTUAL="$(node -v)"
+          echo "node reported: ${ACTUAL}"
+          echo "action output: ${REPORTED_VERSION}"
+          if [ "${ACTUAL}" != "${EXPECTED_VERSION}" ]; then
+            echo "Expected Node.js version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
   test-setup-python:
     name: Test Setup Python Action
     runs-on: ubuntu-latest

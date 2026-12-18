@@ -78,6 +78,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 |-------------------|----------------------------------------------------------------------|----------|-------------------------------|
 | setup-node        | Whether to setup Node.js                                             | No       | -                             |
 | node-version      | Node.js version to use                                               | No       | -                             |
+| node-version-file | File containing the Node.js version (e.g. `.nvmrc`, `package.json`)  | No       | -                             |
 | node-cache        | Package manager for caching (npm, yarn, pnpm)                        | No       | -                             |
 | node-check-latest | Whether to check for the latest Node.js version                      | No       | -                             |
 | node-registry     | Registry URL to use for Node.js package installation and publishing  | No       | `https://registry.npmjs.org/` |
@@ -278,6 +279,21 @@ Common steps for initializing a job for GitHub actions. This composite action co
     checkout-token: '${{ secrets.GITHUB_TOKEN }}'
     setup-node: 'true'
     node-version: '20'
+    node-cache: 'npm'
+```
+
+**Node.js Version from a File**
+
+Set `node-version-file` to read the version from a file in the checked-out repository instead of
+hard-coding it. If `node-version` is also set, `actions/setup-node` uses `node-version` and ignores
+the file.
+
+```yaml
+- uses: PandasWhoCode/initialize-github-job@v1
+  with:
+    checkout: 'true'
+    setup-node: 'true'
+    node-version-file: '.nvmrc'
     node-cache: 'npm'
 ```
 
