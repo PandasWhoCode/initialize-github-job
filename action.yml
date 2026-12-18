@@ -53,14 +53,35 @@ inputs:
   node-version:
     description: 'Node.js version to use'
     required: false
+  node-version-file:
+    description: >
+      File containing the Node.js version to use (e.g. .nvmrc, .node-version, package.json).
+      Ignored by setup-node when node-version is also set.
+    required: false
   node-cache:
     description: 'Used to specify a package manager for caching (npm, yarn, pnpm)'
+    required: false
+  node-cache-dependency-path:
+    description: >
+      Path to the dependency lock file(s) used for the Node.js cache key (e.g. app/package-lock.json).
+      Supports wildcards or a newline-separated list. Defaults to the lock file in the repository root.
     required: false
   node-check-latest:
     description: 'Whether to check for the latest Node.js version'
     required: false
   node-registry:
     description: 'The registry URL to use for Node.js package installation and publishing'
+    required: false
+  setup-pnpm:
+    description: >
+      Whether to setup pnpm. pnpm is also installed automatically when setup-node is true and
+      node-cache is pnpm, since setup-node needs pnpm on the PATH to locate its cache.
+    required: false
+    default: 'false'
+  pnpm-version:
+    description: >
+      pnpm version to install (e.g. 10.34.10). When empty, the version is read from the
+      packageManager (or devEngines.packageManager) field of package.json under checkout-path.
     required: false
   setup-java:
     description: 'Whether to setup Java'
@@ -191,9 +212,9 @@ inputs:
     required: false
     default: 'false'
   kubectl-version:
-    description: 'kubectl version to use (e.g. v1.33.0)'
+    description: 'kubectl version to use (e.g. v1.37.0)'
     required: false
-    default: 'v1.33.0'
+    default: 'v1.37.0'
   setup-teleport:
     description: 'Whether to setup Teleport Client'
     required: false
@@ -202,6 +223,44 @@ inputs:
     description: 'Teleport Client version to use (e.g. 18.4.0)'
     required: false
     default: '18.4.0'
+  setup-helm:
+    description: 'Whether to setup Helm'
+    required: false
+    default: 'false'
+  helm-version:
+    description: 'Helm version to use (e.g. v4.3.3)'
+    required: false
+    default: 'v4.3.3'
+  setup-kind:
+    description: 'Whether to setup kind (installs the kind binary only; no cluster is created)'
+    required: false
+    default: 'false'
+  kind-version:
+    description: 'kind version to use (e.g. v0.33.0)'
+    required: false
+    default: 'v0.33.0'
+  setup-foundry:
+    description: 'Whether to setup Foundry (forge, cast, anvil, chisel)'
+    required: false
+    default: 'false'
+  foundry-version:
+    description: 'Foundry version to use (e.g. v1.11.0, stable, nightly)'
+    required: false
+    default: 'v1.11.0'
+  foundry-cache:
+    description: 'Whether to cache Foundry data (RPC responses and Etherscan artifacts)'
+    required: false
+    default: 'true'
+  foundry-cache-key:
+    description: 'Cache key for Foundry data. Defaults to the job id and commit SHA, as in foundry-toolchain.'
+    required: false
+    default: ${{ github.job }}-${{ github.sha }}
+  foundry-cache-restore-keys:
+    description: >
+      Newline-separated cache restore keys for Foundry data.
+      Defaults to the job id prefix, as in foundry-toolchain.
+    required: false
+    default: ${{ github.job }}-
 
 # expose outputs from the sub-actions
 outputs:
@@ -274,6 +333,9 @@ outputs:
   semver-version:
     description: 'The installed semver version.'
     value: ${{ steps.setup-semver.outputs.version }}
+  helm-path:
+    description: 'Path to the cached helm binary.'
+    value: ${{ steps.setup-helm.outputs.helm-path }}
 
 runs:
   using: 'composite'
@@ -371,14 +433,40 @@ runs:
       with:
         write-log-files: ${{ inputs.testlens-write-log-files == 'true' }}
 
+    - name: Set Up pnpm Parameters
+      id: setup-pnpm-params
+      if: ${{ inputs.setup-pnpm == 'true' || (inputs.setup-node == 'true' && inputs.node-cache == 'pnpm') }}
+      shell: bash
+      env:
+        PNPM_VERSION: ${{ inputs.pnpm-version }}
+        PACKAGE_JSON_FILE: ${{ inputs.checkout-path }}/package.json
+      run: |
+        echo "::group::Setting up pnpm"
+        echo "Version: ${PNPM_VERSION:-(from ${PACKAGE_JSON_FILE})}"
+        echo "::endgroup::"
+
+    # setup-node runs `pnpm store path` to locate the pnpm cache, so pnpm must be installed first.
+    - name: Install pnpm
+      id: setup-pnpm
+      if: ${{ inputs.setup-pnpm == 'true' || (inputs.setup-node == 'true' && inputs.node-cache == 'pnpm') }}
+      uses: step-security/action-setup@63a18b8579c91d195ffdbd11e1fdf0c2b9700865 # v6.1.1
+      with:
+        version: ${{ inputs.pnpm-version }}
+        package_json_file: ${{ inputs.checkout-path }}/package.json
+
     - name: Set Up NodeJS Parameters
       id: setup-node-params
       if: ${{ inputs.setup-node == 'true' }}
       shell: bash
+      env:
+        NODE_VERSION_FILE: ${{ inputs.node-version-file }}
+        NODE_CACHE_DEPENDENCY_PATH: ${{ inputs.node-cache-dependency-path }}
       run: |
         echo "::group::Setting up NodeJS."
         echo "Version: ${{ inputs.node-version }}"
+        echo "Version File: ${NODE_VERSION_FILE}"
         echo "Cache: ${{ inputs.node-cache }}"
+        echo "Cache Dependency Path: ${NODE_CACHE_DEPENDENCY_PATH}"
         echo "Check Latest: ${{ inputs.node-check-latest }}"
         echo "Registry URL: ${{ inputs.node-registry || 'https://registry.npmjs.org/' }}"
         echo "::endgroup::"
@@ -389,7 +477,9 @@ runs:
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version-file }}
         cache: ${{ inputs.node-cache }}
+        cache-dependency-path: ${{ inputs.node-cache-dependency-path }}
         check-latest: ${{ inputs.node-check-latest == 'true' }}
         registry-url: ${{ inputs.node-registry || 'https://registry.npmjs.org/' }}
 
@@ -410,6 +500,34 @@ runs:
       with:
         python-version: ${{ inputs.python-version }}
         cache: ${{ inputs.python-cache }}
+
+    # setup-python can report success with a build that cannot run on this runner, e.g. a CPython
+    # linked against a newer glibc than a self-hosted image provides (#134). Fail here, not later.
+    - name: Verify Python
+      id: verify-python
+      if: ${{ inputs.setup-python == 'true' }}
+      shell: bash
+      env:
+        PYTHON_PATH: ${{ steps.setup-python.outputs.python-path }}
+      run: |
+        PYTHON_BIN="${PYTHON_PATH:-python}"
+        echo "::group::Verify Python"
+        if OUTPUT="$("${PYTHON_BIN}" --version 2>&1)"; then
+          echo "${OUTPUT}"
+          echo "::endgroup::"
+          exit 0
+        fi
+        echo "${OUTPUT}"
+        echo "::endgroup::"
+
+        if [[ "${OUTPUT}" == *GLIBC_* ]]; then
+          REQUIRED_GLIBC="$(grep -o 'GLIBC_[0-9.]*' <<< "${OUTPUT}" | sort -u -V | tail -n 1)"
+          SYSTEM_GLIBC="$(ldd --version 2>/dev/null | head -n 1)"
+          echo "::error title=Python cannot run on this runner::${PYTHON_BIN} needs ${REQUIRED_GLIBC:-a newer glibc}, but this runner has ${SYSTEM_GLIBC:-an older glibc}. Use a runner image with a newer glibc, or install the image's own Python (e.g. apt-get install python3) instead of setup-python."
+        else
+          echo "::error title=Python failed to run::${PYTHON_BIN} --version failed after setup-python reported success. See the output above."
+        fi
+        exit 1
 
     - name: Set Up Go Parameters
       id: setup-go-params
@@ -678,6 +796,50 @@ runs:
         deterministic-zip --version
         echo "::endgroup::"
 
+    - name: Set Up Helm Parameters
+      id: setup-helm-params
+      if: ${{ inputs.setup-helm == 'true' }}
+      shell: bash
+      env:
+        HELM_VERSION: ${{ inputs.helm-version }}
+      run: |
+        echo "::group::Setting up Helm"
+        echo "Version: ${HELM_VERSION}"
+        echo "::endgroup::"
+
+    - name: Install Helm
+      id: setup-helm
+      if: ${{ inputs.setup-helm == 'true' }}
+      uses: step-security/setup-helm@d6c52855952f912d0ee11db1899b5429b3ddc654 # v5.1.0
+      with:
+        version: ${{ inputs.helm-version }}
+        checksum-policy: required
+
+    - name: Set Up Kind Parameters
+      id: setup-kind-params
+      if: ${{ inputs.setup-kind == 'true' }}
+      shell: bash
+      env:
+        KIND_VERSION: ${{ inputs.kind-version }}
+        KUBECTL_VERSION: ${{ inputs.kubectl-version }}
+      run: |
+        echo "::group::Setting up Kind"
+        echo "Version: ${KIND_VERSION}"
+        echo "kubectl Version: ${KUBECTL_VERSION}"
+        echo "::endgroup::"
+
+    # kind-action always installs kubectl alongside kind, so pin it to the kubectl-version
+    # input. This step runs before Install KubeCtl so an explicit setup-kubectl stays first on PATH.
+    - name: Install Kind
+      id: setup-kind
+      if: ${{ inputs.setup-kind == 'true' }}
+      uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+      with:
+        version: ${{ inputs.kind-version }}
+        kubectl_version: ${{ inputs.kubectl-version }}
+        install_only: true
+        ignore_failed_clean: true
+
     - name: Set Up KubeCtl Parameters
       id: setup-kubectl-params
       if: ${{ inputs.setup-kubectl == 'true' }}
@@ -709,6 +871,33 @@ runs:
       uses: teleport-actions/setup@10b5e9f760190f027a1e04e342178d8d6e7eae30 # v2.0.0
       with:
         version: ${{ inputs.teleport-version }}
+
+    - name: Set Up Foundry Parameters
+      id: setup-foundry-params
+      if: ${{ inputs.setup-foundry == 'true' }}
+      shell: bash
+      env:
+        FOUNDRY_VERSION: ${{ inputs.foundry-version }}
+        FOUNDRY_CACHE: ${{ inputs.foundry-cache }}
+        FOUNDRY_CACHE_KEY: ${{ inputs.foundry-cache-key }}
+        FOUNDRY_CACHE_RESTORE_KEYS: ${{ inputs.foundry-cache-restore-keys }}
+      run: |
+        echo "::group::Setting up Foundry"
+        echo "Version: ${FOUNDRY_VERSION}"
+        echo "Cache: ${FOUNDRY_CACHE}"
+        echo "Cache Key: ${FOUNDRY_CACHE_KEY}"
+        echo "Cache Restore Keys: ${FOUNDRY_CACHE_RESTORE_KEYS}"
+        echo "::endgroup::"
+
+    - name: Install Foundry
+      id: setup-foundry
+      if: ${{ inputs.setup-foundry == 'true' }}
+      uses: step-security/foundry-toolchain@c3934a1bf53dee3a9f80573e6b9581e9422319be # v1.9.2
+      with:
+        version: ${{ inputs.foundry-version }}
+        cache: ${{ inputs.foundry-cache == 'true' }}
+        cache-key: ${{ inputs.foundry-cache-key }}
+        cache-restore-keys: ${{ inputs.foundry-cache-restore-keys }}
 
 branding:
   icon: 'arrow-up-right'

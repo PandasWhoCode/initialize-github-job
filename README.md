@@ -7,7 +7,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 - Security hardening with Step Security's Harden Runner (configurable egress policy)
 - Repository checkout with configurable options
 - Multi-language support (Node.js, Java, Python, Go, Rust, Swift)
-- Build tool setup (Gradle, Task, gomplate, jq, kubectl, Teleport)
+- Build tool setup (Gradle, Task, gomplate, jq, kubectl, Teleport, Helm, kind, Foundry)
 - Automatic caching for dependencies and build artifacts
 
 ## Usage
@@ -74,13 +74,23 @@ Common steps for initializing a job for GitHub actions. This composite action co
 
 **Node.js**
 
-| Input             | Description                                                          | Required | Default                       |
-|-------------------|----------------------------------------------------------------------|----------|-------------------------------|
-| setup-node        | Whether to setup Node.js                                             | No       | -                             |
-| node-version      | Node.js version to use                                               | No       | -                             |
-| node-cache        | Package manager for caching (npm, yarn, pnpm)                        | No       | -                             |
-| node-check-latest | Whether to check for the latest Node.js version                      | No       | -                             |
-| node-registry     | Registry URL to use for Node.js package installation and publishing  | No       | `https://registry.npmjs.org/` |
+| Input                      | Description                                                         | Required | Default                       |
+|----------------------------|---------------------------------------------------------------------|----------|-------------------------------|
+| setup-node                 | Whether to setup Node.js                                            | No       | -                             |
+| node-version               | Node.js version to use                                              | No       | -                             |
+| node-version-file          | File containing the Node.js version (e.g. `.nvmrc`, `package.json`) | No       | -                             |
+| node-cache                 | Package manager for caching (npm, yarn, pnpm)                       | No       | -                             |
+| node-cache-dependency-path | Lock file path(s) for the cache key (e.g. `app/package-lock.json`)  | No       | -                             |
+| node-check-latest          | Whether to check for the latest Node.js version                     | No       | -                             |
+| node-registry              | Registry URL to use for Node.js package installation and publishing | No       | `https://registry.npmjs.org/` |
+| setup-pnpm                 | Whether to setup pnpm (automatic when `node-cache` is `pnpm`)       | No       | false                         |
+| pnpm-version               | pnpm version to install (e.g. `10.34.10`)                           | No       | from `package.json`           |
+
+> `actions/setup-node` needs `pnpm` on the `PATH` to locate the pnpm cache, so pnpm is installed
+> before Node.js whenever `setup-pnpm` is `true` or `node-cache` is `pnpm`. With no `pnpm-version`,
+> the version comes from the `packageManager` (or `devEngines.packageManager`) field of the
+> `package.json` under `checkout-path`; if neither is set, the step fails. Don't set both
+> `pnpm-version` and `packageManager` to different versions; pnpm's installer rejects the mismatch.
 
 **Python**
 
@@ -89,6 +99,12 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | setup-python   | Whether to setup Python                           | No       | -       |
 | python-version | Python version to use                             | No       | -       |
 | python-cache   | Package manager for caching (pip, pipenv, poetry) | No       | -       |
+
+> `actions/setup-python` downloads prebuilt CPython builds, which need a recent glibc. On a
+> self-hosted runner with an older glibc (for example Ubuntu 22.04's 2.35), the download can
+> succeed but Python cannot run. The action runs `python --version` right after setup and fails
+> there with an error naming the glibc version required. On such runners, use an image with a newer
+> glibc, or leave `setup-python` off and install the image's own Python (e.g. `apt-get install python3`).
 
 **Go**
 
@@ -181,7 +197,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | Input           | Description               | Required | Default |
 |-----------------|---------------------------|----------|---------|
 | setup-kubectl   | Whether to setup kubectl  | No       | false   |
-| kubectl-version | kubectl version to use    | No       | v1.33.0 |
+| kubectl-version | kubectl version to use    | No       | v1.37.0 |
 
 **Teleport**
 
@@ -189,6 +205,37 @@ Common steps for initializing a job for GitHub actions. This composite action co
 |------------------|------------------------------------|----------|---------|
 | setup-teleport   | Whether to setup Teleport Client   | No       | false   |
 | teleport-version | Teleport Client version to use     | No       | 18.4.0  |
+
+**Helm**
+
+| Input        | Description             | Required | Default |
+|--------------|-------------------------|----------|---------|
+| setup-helm   | Whether to setup Helm   | No       | false   |
+| helm-version | Helm version to use     | No       | v4.3.3  |
+
+> Helm is installed with `checksum-policy: required`, so a release without a published checksum
+> fails the step instead of installing unverified.
+
+**kind**
+
+| Input        | Description                  | Required | Default |
+|--------------|------------------------------|----------|---------|
+| setup-kind   | Whether to setup kind        | No       | false   |
+| kind-version | kind version to use          | No       | v0.33.0 |
+
+> `setup-kind` installs the `kind` binary only; it does not create a cluster. Run
+> `kind create cluster` in a later step when you need one. kind's installer also puts `kubectl`
+> on the `PATH`, pinned to the `kubectl-version` input, so the two stay in step.
+
+**Foundry**
+
+| Input                      | Description                                                  | Required | Default                               |
+|----------------------------|--------------------------------------------------------------|----------|---------------------------------------|
+| setup-foundry              | Whether to setup Foundry (forge, cast, anvil, chisel)        | No       | false                                 |
+| foundry-version            | Foundry version to use (e.g. `v1.11.0`, `stable`, `nightly`) | No       | v1.11.0                               |
+| foundry-cache              | Whether to cache Foundry data (RPC responses, Etherscan)     | No       | true                                  |
+| foundry-cache-key          | Cache key for Foundry data                                   | No       | `${{ github.job }}-${{ github.sha }}` |
+| foundry-cache-restore-keys | Newline-separated cache restore keys for Foundry data        | No       | `${{ github.job }}-`                  |
 
 ### Outputs
 
@@ -242,6 +289,10 @@ Common steps for initializing a job for GitHub actions. This composite action co
 
 - `semver-version`: The installed semver version
 
+**Helm Outputs**
+
+- `helm-path`: Path to the cached helm binary
+
 ## Examples
 
 **Node.js Project**
@@ -254,6 +305,35 @@ Common steps for initializing a job for GitHub actions. This composite action co
     setup-node: 'true'
     node-version: '20'
     node-cache: 'npm'
+```
+
+**Node.js Version from a File**
+
+Set `node-version-file` to read the version from a file in the checked-out repository instead of
+hard-coding it. If `node-version` is also set, `actions/setup-node` uses `node-version` and ignores
+the file.
+
+```yaml
+- uses: PandasWhoCode/initialize-github-job@v1
+  with:
+    checkout: 'true'
+    setup-node: 'true'
+    node-version-file: '.nvmrc'
+    node-cache: 'npm'
+```
+
+**Node.js Project with pnpm**
+
+pnpm is installed automatically when `node-cache` is `pnpm`, using the version in `package.json`'s
+`packageManager` field (or `pnpm-version`, if set).
+
+```yaml
+- uses: PandasWhoCode/initialize-github-job@v1
+  with:
+    checkout: 'true'
+    setup-node: 'true'
+    node-version: '22'
+    node-cache: 'pnpm'
 ```
 
 **Java with Gradle**
@@ -320,6 +400,20 @@ network traffic that has not been explicitly allowed by the runner's policy.
   with:
     egress-policy: 'block'
     checkout: 'true'
+```
+
+**Kubernetes Tooling with a kind Cluster**
+
+```yaml
+- uses: PandasWhoCode/initialize-github-job@v1
+  with:
+    checkout: 'true'
+    setup-kubectl: 'true'
+    setup-helm: 'true'
+    setup-kind: 'true'
+
+- name: Create kind Cluster
+  run: kind create cluster --wait 60s
 ```
 
 ## License
