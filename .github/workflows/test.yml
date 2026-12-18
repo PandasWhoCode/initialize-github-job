@@ -838,8 +838,41 @@ jobs:
           setup-deterministic-zip: true
 
       - name: Verify deterministic-zip Installation
+        env:
+          EXPECTED_VERSION: 6.1.0
         run: |
-          deterministic-zip --version
+          VERSION_OUTPUT="$(deterministic-zip --version 2>&1)"
+          echo "${VERSION_OUTPUT}"
+          if ! grep -qF "deterministic-zip ${EXPECTED_VERSION} " <<< "${VERSION_OUTPUT}"; then
+            echo "Expected deterministic-zip ${EXPECTED_VERSION}"
+            exit 1
+          fi
+
+      - name: Verify deterministic-zip Output Naming
+        run: |
+          WORK_DIR="$(mktemp -d)"
+          cd "${WORK_DIR}"
+          echo "hello" > input.txt
+
+          # 5.0.0+ keeps an output name that already has an extension
+          deterministic-zip out.tar input.txt
+          if [ ! -f out.tar ] || [ -e out.tar.zip ]; then
+            echo "Expected out.tar (not out.tar.zip)"
+            ls -la
+            exit 1
+          fi
+
+          # A name without an extension still gets .zip
+          deterministic-zip archive input.txt
+          if [ ! -f archive.zip ]; then
+            echo "Expected archive.zip"
+            ls -la
+            exit 1
+          fi
+
+          # Archives are byte-identical across runs
+          deterministic-zip again input.txt
+          cmp archive.zip again.zip
 
   test-setup-kubectl:
     name: Test Setup kubectl
