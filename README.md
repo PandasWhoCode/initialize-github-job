@@ -140,7 +140,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | Input          | Description                                              | Required | Default |
 |----------------|----------------------------------------------------------|----------|---------|
 | setup-task     | Whether to setup Task                                    | No       | -       |
-| task-version   | Task version to use                                      | No       | 3.50.0  |
+| task-version   | Task version to use                                      | No       | 3.55.0  |
 | task-retries   | Number of retries to set up task                         | No       | 3       |
 | checkout-token | Personal access token (PAT) used to fetch the repository | No       | -       |
 
@@ -149,7 +149,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | Input            | Description                           | Required | Default |
 |------------------|---------------------------------------|----------|---------|
 | setup-gomplate   | Whether to setup gomplate             | No       | false   |
-| gomplate-version | Gomplate version to use (e.g. v5.0.0) | No       | v5.0.0  |
+| gomplate-version | Gomplate version to use (e.g. v5.3.1) | No       | v5.3.1  |
 
 > [!NOTE]
 > `setup-gomplate` currently installs the Linux AMD64 gomplate release artifact.
@@ -159,7 +159,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | Input      | Description                       | Required | Default |
 |------------|-----------------------------------|----------|---------|
 | setup-jq   | Whether to setup jq               | No       | false   |
-| jq-version | Desired jq version (e.g. 1.8.1)   | No       | 1.8.1   |
+| jq-version | Desired jq version (e.g. 1.8.2)   | No       | 1.8.2   |
 
 > [!NOTE]
 > `setup-jq` downloads the requested jq release directly from
@@ -204,14 +204,14 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | Input           | Description               | Required | Default |
 |-----------------|---------------------------|----------|---------|
 | setup-kubectl   | Whether to setup kubectl  | No       | false   |
-| kubectl-version | kubectl version to use    | No       | v1.37.0 |
+| kubectl-version | kubectl version to use    | No       | v1.38.0 |
 
 **Teleport**
 
-| Input            | Description                       | Required | Default |
-|------------------|------------------------------------|----------|---------|
-| setup-teleport   | Whether to setup Teleport Client   | No       | false   |
-| teleport-version | Teleport Client version to use     | No       | 18.4.0  |
+| Input            | Description                      | Required | Default  |
+|------------------|----------------------------------|----------|----------|
+| setup-teleport   | Whether to setup Teleport Client | No       | false    |
+| teleport-version | Teleport Client version to use   | No       | 18.11.10 |
 
 **Helm**
 

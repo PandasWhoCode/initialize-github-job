@@ -180,13 +180,13 @@ inputs:
     required: false
     default: 'false'
   gomplate-version:
-    description: 'Gomplate version to use (e.g. v5.0.0)'
+    description: 'Gomplate version to use (e.g. v5.3.1)'
     required: false
-    default: 'v5.0.0'
+    default: 'v5.3.1'
   task-version:
     description: 'Task version to use'
     required: false
-    default: '3.50.0'
+    default: '3.55.0'
   task-retries:
     description: 'Number of retries for Task setup in case of failure, default is 3.'
     required: false
@@ -196,9 +196,9 @@ inputs:
     required: false
     default: 'false'
   jq-version:
-    description: 'Desired jq version (e.g. 1.8.1)'
+    description: 'Desired jq version (e.g. 1.8.2)'
     required: false
-    default: '1.8.1'
+    default: '1.8.2'
   setup-semver:
     description: 'Whether to setup semver tool'
     required: false
@@ -212,17 +212,17 @@ inputs:
     required: false
     default: 'false'
   kubectl-version:
-    description: 'kubectl version to use (e.g. v1.37.0)'
+    description: 'kubectl version to use (e.g. v1.38.0)'
     required: false
-    default: 'v1.37.0'
+    default: 'v1.38.0'
   setup-teleport:
     description: 'Whether to setup Teleport Client'
     required: false
     default: 'false'
   teleport-version:
-    description: 'Teleport Client version to use (e.g. 18.4.0)'
+    description: 'Teleport Client version to use (e.g. 18.11.10)'
     required: false
-    default: '18.4.0'
+    default: '18.11.10'
   setup-helm:
     description: 'Whether to setup Helm'
     required: false
@@ -674,7 +674,7 @@ runs:
         GOMPLATE_VERSION: ${{ inputs.gomplate-version }}
       run: |
         if [[ ! "${GOMPLATE_VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-          echo "Invalid gomplate-version: '${GOMPLATE_VERSION}' (expected format vMAJOR.MINOR.PATCH, e.g. v5.0.0)"
+          echo "Invalid gomplate-version: '${GOMPLATE_VERSION}' (expected format vMAJOR.MINOR.PATCH, e.g. v5.3.1)"
           exit 1
         fi
         GOMPLATE_RELEASE_URL="https://github.com/hairyhenderson/gomplate/releases/download/${GOMPLATE_VERSION}"
@@ -712,7 +712,7 @@ runs:
         JQ_VERSION: ${{ inputs.jq-version }}
       run: |
         if [[ ! "${JQ_VERSION}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
-          echo "Invalid jq-version: '${JQ_VERSION}' (expected MAJOR.MINOR[.PATCH], e.g. 1.8.1)"
+          echo "Invalid jq-version: '${JQ_VERSION}' (expected MAJOR.MINOR[.PATCH], e.g. 1.8.2)"
           exit 1
         fi
 

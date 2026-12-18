@@ -60,16 +60,16 @@ jobs:
           setup-swift: true
           swift-version: '5.7'
           setup-task: true
-          task-version: '3.50.0'
+          task-version: '3.55.0'
           task-retries: '3'
           setup-gomplate: true
           setup-jq: true
           setup-semver: true
           setup-deterministic-zip: true
           setup-kubectl: true
-          kubectl-version: 'v1.37.0'
+          kubectl-version: 'v1.38.0'
           setup-teleport: true
-          teleport-version: '18.4.0'
+          teleport-version: '18.11.10'
           setup-helm: true
           helm-version: 'v4.3.3'
           setup-kind: true
@@ -676,7 +676,7 @@ jobs:
         with:
           checkout-token: ${{ secrets.GITHUB_TOKEN }}
           setup-task: true
-          task-version: '3.50.0'
+          task-version: '3.55.0'
           task-retries: '3'
 
       - name: Verify Task Installation
@@ -1101,7 +1101,7 @@ jobs:
       # kind-action installs kubectl too; it should follow the kubectl-version input default.
       - name: Verify kubectl Installed by kind Matches kubectl-version Default
         env:
-          EXPECTED_VERSION: v1.37.0
+          EXPECTED_VERSION: v1.38.0
         run: |
           ACTUAL="$(kubectl version --client)"
           echo "kubectl reported: ${ACTUAL}"
