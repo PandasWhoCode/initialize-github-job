@@ -187,10 +187,17 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | setup-deterministic-zip | Whether to setup deterministic-zip | No     | false   |
 
 > [!NOTE]
-> `setup-deterministic-zip` installs [timo-reymann/deterministic-zip](https://github.com/timo-reymann/deterministic-zip) `1.2.0`
+> `setup-deterministic-zip` installs [timo-reymann/deterministic-zip](https://github.com/timo-reymann/deterministic-zip) `6.1.0`
 > to `/usr/local/bin/deterministic-zip`. The release asset is verified against a hard-coded
 > per-platform SHA-256 (fail-closed) rather than the release's own `.sha256` sidecar, so an
 > upstream asset swap is rejected. Supports Linux/macOS on `amd64`/`arm64`.
+
+> [!WARNING]
+> Version 2 of this action moves deterministic-zip from `1.2.0` to `6.1.0`. Since its 5.0.0
+> release, deterministic-zip no longer appends `.zip` to an output name that already has an
+> extension, matching GNU zip: `deterministic-zip out.tar file` now writes `out.tar`, not
+> `out.tar.zip`. Names without an extension (`out` → `out.zip`) and names ending in `.zip` are
+> unchanged. Stay on a `v1.x` release of this action to keep `1.2.0`.
 
 **kubectl**
 
