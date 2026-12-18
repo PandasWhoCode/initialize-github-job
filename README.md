@@ -247,8 +247,13 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | buildx-version | Docker Buildx version to use    | No       | v0.39.1  |
 
 > GitHub-hosted Linux runners already ship Docker and Buildx; these options are mainly for pinning
-> versions, self-hosted runners and macOS. Buildx is set up after Docker, so its builder uses the
+> versions and for self-hosted runners. Buildx is set up after Docker, so its builder uses the
 > Docker daemon that `setup-docker` started.
+>
+> `setup-docker` is not supported on GitHub-hosted macOS ARM64 runners (e.g. `macos-latest`): on
+> macOS, Docker runs in a VM, and those runners do not provide the nested virtualization it needs.
+> The action fails early there with an error. Self-hosted macOS ARM64 runners get a warning and
+> proceed, since they may support it; macOS x86_64 runners are supported.
 
 **grpcurl**
 

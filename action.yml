@@ -954,6 +954,20 @@ runs:
         echo "Version: ${DOCKER_VERSION}"
         echo "::endgroup::"
 
+    # setup-docker-action runs Docker in a VM on macOS, which needs nested virtualization. GitHub-hosted
+    # macOS ARM64 runners are VMs without it, so fail there with a clear message instead of deep inside
+    # the action. Self-hosted Apple Silicon machines may support it, so they only get a warning.
+    - name: Check Docker Platform Support
+      id: setup-docker-platform
+      if: ${{ inputs.setup-docker == 'true' && runner.os == 'macOS' && runner.arch == 'ARM64' }}
+      shell: bash
+      run: |
+        if [ "${RUNNER_ENVIRONMENT}" = "github-hosted" ]; then
+          echo "::error title=setup-docker is not supported on this runner::Docker setup does not work on GitHub-hosted macOS ARM64 runners (e.g. macos-latest) because they do not provide the nested virtualization it needs. Use a Linux runner, or a macOS x86_64 runner such as macos-15-intel."
+          exit 1
+        fi
+        echo "::warning title=setup-docker on macOS ARM64::Docker setup on macOS ARM64 needs nested virtualization. It does not work on GitHub-hosted macOS ARM64 runners, and may fail on self-hosted ones that lack it."
+
     - name: Install Docker
       id: setup-docker
       if: ${{ inputs.setup-docker == 'true' }}
