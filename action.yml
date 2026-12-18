@@ -107,8 +107,11 @@ inputs:
     required: false
     default: 'false'
   gradle-cache-read-only:
-    description: 'Whether to use read-only caching for Gradle'
+    description: >
+      Whether to use read-only caching for Gradle. Defaults to the same value as setup-gradle:
+      false on the repository's default branch, true on every other branch (including pull requests).
     required: false
+    default: ${{ github.event.repository != null && github.ref_name != github.event.repository.default_branch }}
   cache-write-only:
     description: 'When true, entries will not be restored from the cache but will be saved at the end of the Job.'
     required: false
