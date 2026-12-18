@@ -261,6 +261,44 @@ inputs:
       Defaults to the job id prefix, as in foundry-toolchain.
     required: false
     default: ${{ github.job }}-
+  setup-docker:
+    description: 'Whether to setup Docker CE'
+    required: false
+    default: 'false'
+  docker-version:
+    description: 'Docker CE version to use (e.g. v29.10.2)'
+    required: false
+    default: 'v29.10.2'
+  setup-buildx:
+    description: 'Whether to setup Docker Buildx'
+    required: false
+    default: 'false'
+  buildx-version:
+    description: 'Docker Buildx version to use (e.g. v0.39.1)'
+    required: false
+    default: 'v0.39.1'
+  setup-grpcurl:
+    description: 'Whether to setup grpcurl'
+    required: false
+    default: 'false'
+  grpcurl-version:
+    description: 'grpcurl version to use (e.g. v1.9.4)'
+    required: false
+    default: 'v1.9.4'
+  setup-action-lint:
+    description: 'Whether to set up actionlint, and the shellcheck it uses for run: scripts'
+    required: false
+    default: 'false'
+  action-lint-version:
+    description: 'actionlint version to use (e.g. v1.7.12)'
+    required: false
+    default: 'v1.7.12'
+  shellcheck-version:
+    description: >
+      shellcheck version to install with setup-action-lint. shellcheck publishes no checksums, so
+      only versions whose SHA-256 is pinned in this action are supported: v0.12.0, v0.11.0.
+    required: false
+    default: 'v0.12.0'
 
 # expose outputs from the sub-actions
 outputs:
@@ -336,6 +374,12 @@ outputs:
   helm-path:
     description: 'Path to the cached helm binary.'
     value: ${{ steps.setup-helm.outputs.helm-path }}
+  docker-sock:
+    description: 'Docker socket path of the Docker CE daemon set up by setup-docker.'
+    value: ${{ steps.setup-docker.outputs.sock }}
+  buildx-name:
+    description: 'Name of the Docker Buildx builder set up by setup-buildx.'
+    value: ${{ steps.setup-buildx.outputs.name }}
 
 runs:
   using: 'composite'
@@ -898,6 +942,248 @@ runs:
         cache: ${{ inputs.foundry-cache == 'true' }}
         cache-key: ${{ inputs.foundry-cache-key }}
         cache-restore-keys: ${{ inputs.foundry-cache-restore-keys }}
+
+    - name: Set Up Docker Parameters
+      id: setup-docker-params
+      if: ${{ inputs.setup-docker == 'true' }}
+      shell: bash
+      env:
+        DOCKER_VERSION: ${{ inputs.docker-version }}
+      run: |
+        echo "::group::Setting up Docker"
+        echo "Version: ${DOCKER_VERSION}"
+        echo "::endgroup::"
+
+    # setup-docker-action runs Docker in a VM on macOS, which needs nested virtualization. GitHub-hosted
+    # macOS ARM64 runners are VMs without it, so fail there with a clear message instead of deep inside
+    # the action. Self-hosted Apple Silicon machines may support it, so they only get a warning.
+    - name: Check Docker Platform Support
+      id: setup-docker-platform
+      if: ${{ inputs.setup-docker == 'true' && runner.os == 'macOS' && runner.arch == 'ARM64' }}
+      shell: bash
+      run: |
+        if [ "${RUNNER_ENVIRONMENT}" = "github-hosted" ]; then
+          echo "::error title=setup-docker is not supported on this runner::Docker setup does not work on GitHub-hosted macOS ARM64 runners (e.g. macos-latest) because they do not provide the nested virtualization it needs. Use a Linux runner, or a macOS x86_64 runner such as macos-15-intel."
+          exit 1
+        fi
+        echo "::warning title=setup-docker on macOS ARM64::Docker setup on macOS ARM64 needs nested virtualization. It does not work on GitHub-hosted macOS ARM64 runners, and may fail on self-hosted ones that lack it."
+
+    - name: Install Docker
+      id: setup-docker
+      if: ${{ inputs.setup-docker == 'true' }}
+      uses: step-security/ghaction-setup-docker@d48d3e3682b5de91881ff1a94dd754d98ef74df6 # v5.7.0
+      with:
+        version: ${{ inputs.docker-version }}
+
+    - name: Set Up Buildx Parameters
+      id: setup-buildx-params
+      if: ${{ inputs.setup-buildx == 'true' }}
+      shell: bash
+      env:
+        BUILDX_VERSION: ${{ inputs.buildx-version }}
+      run: |
+        echo "::group::Setting up Docker Buildx"
+        echo "Version: ${BUILDX_VERSION}"
+        echo "::endgroup::"
+
+    # Runs after Install Docker so the builder is created against the Docker it set up.
+    - name: Install Buildx
+      id: setup-buildx
+      if: ${{ inputs.setup-buildx == 'true' }}
+      uses: step-security/setup-buildx-action@e50058a0fcd8d1a7d626c905502d010a468bf238 # v4.4.1
+      with:
+        version: ${{ inputs.buildx-version }}
+
+    - name: Set Up grpcurl Parameters
+      id: setup-grpcurl-params
+      if: ${{ inputs.setup-grpcurl == 'true' }}
+      shell: bash
+      env:
+        GRPCURL_VERSION: ${{ inputs.grpcurl-version }}
+      run: |
+        echo "::group::Setting up grpcurl"
+        echo "Version: ${GRPCURL_VERSION}"
+        echo "::endgroup::"
+
+    - name: Install grpcurl
+      id: setup-grpcurl
+      if: ${{ inputs.setup-grpcurl == 'true' }}
+      shell: bash
+      env:
+        GRPCURL_VERSION: ${{ inputs.grpcurl-version }}
+      run: |
+        if [[ ! "${GRPCURL_VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "Invalid grpcurl-version: '${GRPCURL_VERSION}' (expected format vMAJOR.MINOR.PATCH, e.g. v1.9.4)"
+          exit 1
+        fi
+
+        case "${RUNNER_OS}" in
+          Linux) GRPCURL_OS="linux" ;;
+          macOS) GRPCURL_OS="osx" ;;
+          *) echo "Unsupported runner OS for grpcurl setup: ${RUNNER_OS}"; exit 1 ;;
+        esac
+
+        case "${RUNNER_ARCH}" in
+          X64)   GRPCURL_ARCH="x86_64" ;;
+          ARM64) GRPCURL_ARCH="arm64" ;;
+          *) echo "Unsupported runner arch for grpcurl setup: ${RUNNER_ARCH}"; exit 1 ;;
+        esac
+
+        GRPCURL_NUMBER="${GRPCURL_VERSION#v}"
+        GRPCURL_ASSET="grpcurl_${GRPCURL_NUMBER}_${GRPCURL_OS}_${GRPCURL_ARCH}.tar.gz"
+        GRPCURL_RELEASE_URL="https://github.com/fullstorydev/grpcurl/releases/download/${GRPCURL_VERSION}"
+        GRPCURL_TMP="$(mktemp -d)"
+
+        echo "::group::Download grpcurl ${GRPCURL_VERSION}"
+        curl -sSfL "${GRPCURL_RELEASE_URL}/${GRPCURL_ASSET}" \
+          -o "${GRPCURL_TMP}/${GRPCURL_ASSET}" || { echo "Failed to download grpcurl archive"; exit 1; }
+        curl -sSfL "${GRPCURL_RELEASE_URL}/grpcurl_${GRPCURL_NUMBER}_checksums.txt" \
+          -o "${GRPCURL_TMP}/checksums.txt" || { echo "Failed to download grpcurl checksums"; exit 1; }
+        echo "::endgroup::"
+
+        echo "::group::Verify grpcurl Checksum"
+        EXPECTED_SHA="$(awk -v a="${GRPCURL_ASSET}" '$2 == a { print $1 }' "${GRPCURL_TMP}/checksums.txt")"
+        if [ -z "${EXPECTED_SHA}" ]; then
+          echo "Unable to find checksum for ${GRPCURL_ASSET}"
+          exit 1
+        fi
+        echo "${EXPECTED_SHA}  ${GRPCURL_TMP}/${GRPCURL_ASSET}" | shasum -a 256 -c - \
+          || { echo "grpcurl checksum verification failed"; exit 1; }
+        echo "::endgroup::"
+
+        echo "::group::Install grpcurl"
+        tar -xzf "${GRPCURL_TMP}/${GRPCURL_ASSET}" -C "${GRPCURL_TMP}" grpcurl
+        sudo install -m 755 "${GRPCURL_TMP}/grpcurl" /usr/local/bin/grpcurl
+        grpcurl -version 2>&1
+        echo "::endgroup::"
+
+    - name: Set Up actionlint Parameters
+      id: setup-action-lint-params
+      if: ${{ inputs.setup-action-lint == 'true' }}
+      shell: bash
+      env:
+        ACTION_LINT_VERSION: ${{ inputs.action-lint-version }}
+        SHELLCHECK_VERSION: ${{ inputs.shellcheck-version }}
+      run: |
+        echo "::group::Setting up actionlint"
+        echo "actionlint Version: ${ACTION_LINT_VERSION}"
+        echo "shellcheck Version: ${SHELLCHECK_VERSION}"
+        echo "::endgroup::"
+
+    - name: Install actionlint
+      id: setup-action-lint
+      if: ${{ inputs.setup-action-lint == 'true' }}
+      shell: bash
+      env:
+        ACTION_LINT_VERSION: ${{ inputs.action-lint-version }}
+      run: |
+        if [[ ! "${ACTION_LINT_VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "Invalid action-lint-version: '${ACTION_LINT_VERSION}' (expected format vMAJOR.MINOR.PATCH, e.g. v1.7.12)"
+          exit 1
+        fi
+
+        case "${RUNNER_OS}" in
+          Linux) ACTION_LINT_OS="linux" ;;
+          macOS) ACTION_LINT_OS="darwin" ;;
+          *) echo "Unsupported runner OS for actionlint setup: ${RUNNER_OS}"; exit 1 ;;
+        esac
+
+        case "${RUNNER_ARCH}" in
+          X64)   ACTION_LINT_ARCH="amd64" ;;
+          ARM64) ACTION_LINT_ARCH="arm64" ;;
+          *) echo "Unsupported runner arch for actionlint setup: ${RUNNER_ARCH}"; exit 1 ;;
+        esac
+
+        ACTION_LINT_NUMBER="${ACTION_LINT_VERSION#v}"
+        ACTION_LINT_ASSET="actionlint_${ACTION_LINT_NUMBER}_${ACTION_LINT_OS}_${ACTION_LINT_ARCH}.tar.gz"
+        ACTION_LINT_RELEASE_URL="https://github.com/rhysd/actionlint/releases/download/${ACTION_LINT_VERSION}"
+        ACTION_LINT_TMP="$(mktemp -d)"
+
+        echo "::group::Download actionlint ${ACTION_LINT_VERSION}"
+        curl -sSfL "${ACTION_LINT_RELEASE_URL}/${ACTION_LINT_ASSET}" \
+          -o "${ACTION_LINT_TMP}/${ACTION_LINT_ASSET}" || { echo "Failed to download actionlint archive"; exit 1; }
+        curl -sSfL "${ACTION_LINT_RELEASE_URL}/actionlint_${ACTION_LINT_NUMBER}_checksums.txt" \
+          -o "${ACTION_LINT_TMP}/checksums.txt" || { echo "Failed to download actionlint checksums"; exit 1; }
+        echo "::endgroup::"
+
+        echo "::group::Verify actionlint Checksum"
+        EXPECTED_SHA="$(awk -v a="${ACTION_LINT_ASSET}" '$2 == a { print $1 }' "${ACTION_LINT_TMP}/checksums.txt")"
+        if [ -z "${EXPECTED_SHA}" ]; then
+          echo "Unable to find checksum for ${ACTION_LINT_ASSET}"
+          exit 1
+        fi
+        echo "${EXPECTED_SHA}  ${ACTION_LINT_TMP}/${ACTION_LINT_ASSET}" | shasum -a 256 -c - \
+          || { echo "actionlint checksum verification failed"; exit 1; }
+        echo "::endgroup::"
+
+        echo "::group::Install actionlint"
+        tar -xzf "${ACTION_LINT_TMP}/${ACTION_LINT_ASSET}" -C "${ACTION_LINT_TMP}" actionlint
+        sudo install -m 755 "${ACTION_LINT_TMP}/actionlint" /usr/local/bin/actionlint
+        actionlint -version
+        echo "::endgroup::"
+
+    # actionlint only checks run: scripts when shellcheck is on the PATH, so it is installed alongside.
+    - name: Install shellcheck
+      id: setup-shellcheck
+      if: ${{ inputs.setup-action-lint == 'true' }}
+      shell: bash
+      env:
+        SHELLCHECK_VERSION: ${{ inputs.shellcheck-version }}
+      run: |
+        if [[ ! "${SHELLCHECK_VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "Invalid shellcheck-version: '${SHELLCHECK_VERSION}' (expected format vMAJOR.MINOR.PATCH, e.g. v0.12.0)"
+          exit 1
+        fi
+
+        case "${RUNNER_OS}" in
+          Linux) SHELLCHECK_OS="linux" ;;
+          macOS) SHELLCHECK_OS="darwin" ;;
+          *) echo "Unsupported runner OS for shellcheck setup: ${RUNNER_OS}"; exit 1 ;;
+        esac
+
+        case "${RUNNER_ARCH}" in
+          X64)   SHELLCHECK_ARCH="x86_64" ;;
+          ARM64) SHELLCHECK_ARCH="aarch64" ;;
+          *) echo "Unsupported runner arch for shellcheck setup: ${RUNNER_ARCH}"; exit 1 ;;
+        esac
+
+        # The ShellCheck releases ship no checksums file, so each supported version's SHA-256 is
+        # pinned here and anything else fails closed. To add a version, take each asset's digest from
+        #   gh api repos/koalaman/shellcheck/releases/tags/<version> --jq '.assets[] | "\(.name) \(.digest)"'
+        case "${SHELLCHECK_VERSION}-${SHELLCHECK_OS}.${SHELLCHECK_ARCH}" in
+          v0.12.0-linux.x86_64)   EXPECTED_SHA="11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e" ;;
+          v0.12.0-linux.aarch64)  EXPECTED_SHA="67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed" ;;
+          v0.12.0-darwin.x86_64)  EXPECTED_SHA="5d7d970bb3b1f4bbc085bb832931732628969873df9e13678cd0204ab540fc65" ;;
+          v0.12.0-darwin.aarch64) EXPECTED_SHA="c014f7e5f766d68c9ce6f2cd322f8c2b7e531dc7ad7f008b30ec76b6d606a307" ;;
+          v0.11.0-linux.x86_64)   EXPECTED_SHA="b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6" ;;
+          v0.11.0-linux.aarch64)  EXPECTED_SHA="68a8133197a50beb8803f8d42f9908d1af1c5540d4bb05fdfca8c1fa47decefc" ;;
+          v0.11.0-darwin.x86_64)  EXPECTED_SHA="c2c15e08df0e8fbc374c335b230a7ee958c313fa5714817a59aa59f1aa594f51" ;;
+          v0.11.0-darwin.aarch64) EXPECTED_SHA="339b930feb1ea764467013cc1f72d09cd6b869ebf1013296ba9055ab2ffbd26f" ;;
+          *)
+            echo "No pinned shellcheck checksum for ${SHELLCHECK_VERSION} on ${SHELLCHECK_OS}.${SHELLCHECK_ARCH} (supported versions: v0.12.0, v0.11.0)"
+            exit 1
+            ;;
+        esac
+
+        SHELLCHECK_ASSET="shellcheck-${SHELLCHECK_VERSION}.${SHELLCHECK_OS}.${SHELLCHECK_ARCH}.tar.gz"
+        SHELLCHECK_URL="https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/${SHELLCHECK_ASSET}"
+        SHELLCHECK_TMP="$(mktemp -d)"
+
+        echo "::group::Download shellcheck ${SHELLCHECK_VERSION}"
+        curl -sSfL "${SHELLCHECK_URL}" -o "${SHELLCHECK_TMP}/${SHELLCHECK_ASSET}" \
+          || { echo "Failed to download shellcheck archive"; exit 1; }
+        echo "::endgroup::"
+
+        echo "::group::Verify shellcheck Checksum"
+        echo "${EXPECTED_SHA}  ${SHELLCHECK_TMP}/${SHELLCHECK_ASSET}" | shasum -a 256 -c - \
+          || { echo "shellcheck checksum verification failed"; exit 1; }
+        echo "::endgroup::"
+
+        echo "::group::Install shellcheck"
+        tar -xzf "${SHELLCHECK_TMP}/${SHELLCHECK_ASSET}" -C "${SHELLCHECK_TMP}"
+        sudo install -m 755 "${SHELLCHECK_TMP}/shellcheck-${SHELLCHECK_VERSION}/shellcheck" /usr/local/bin/shellcheck
+        shellcheck --version
+        echo "::endgroup::"
 
 branding:
   icon: 'arrow-up-right'
