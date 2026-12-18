@@ -100,6 +100,12 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | python-version | Python version to use                             | No       | -       |
 | python-cache   | Package manager for caching (pip, pipenv, poetry) | No       | -       |
 
+> `actions/setup-python` downloads prebuilt CPython builds, which need a recent glibc. On a
+> self-hosted runner with an older glibc (for example Ubuntu 22.04's 2.35), the download can
+> succeed but Python cannot run. The action runs `python --version` right after setup and fails
+> there with an error naming the glibc version required. On such runners, use an image with a newer
+> glibc, or leave `setup-python` off and install the image's own Python (e.g. `apt-get install python3`).
+
 **Go**
 
 | Input           | Description                    | Required | Default |

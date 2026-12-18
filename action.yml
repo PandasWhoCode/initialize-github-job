@@ -501,6 +501,34 @@ runs:
         python-version: ${{ inputs.python-version }}
         cache: ${{ inputs.python-cache }}
 
+    # setup-python can report success with a build that cannot run on this runner, e.g. a CPython
+    # linked against a newer glibc than a self-hosted image provides (#134). Fail here, not later.
+    - name: Verify Python
+      id: verify-python
+      if: ${{ inputs.setup-python == 'true' }}
+      shell: bash
+      env:
+        PYTHON_PATH: ${{ steps.setup-python.outputs.python-path }}
+      run: |
+        PYTHON_BIN="${PYTHON_PATH:-python}"
+        echo "::group::Verify Python"
+        if OUTPUT="$("${PYTHON_BIN}" --version 2>&1)"; then
+          echo "${OUTPUT}"
+          echo "::endgroup::"
+          exit 0
+        fi
+        echo "${OUTPUT}"
+        echo "::endgroup::"
+
+        if [[ "${OUTPUT}" == *GLIBC_* ]]; then
+          REQUIRED_GLIBC="$(grep -o 'GLIBC_[0-9.]*' <<< "${OUTPUT}" | sort -u -V | tail -n 1)"
+          SYSTEM_GLIBC="$(ldd --version 2>/dev/null | head -n 1)"
+          echo "::error title=Python cannot run on this runner::${PYTHON_BIN} needs ${REQUIRED_GLIBC:-a newer glibc}, but this runner has ${SYSTEM_GLIBC:-an older glibc}. Use a runner image with a newer glibc, or install the image's own Python (e.g. apt-get install python3) instead of setup-python."
+        else
+          echo "::error title=Python failed to run::${PYTHON_BIN} --version failed after setup-python reported success. See the output above."
+        fi
+        exit 1
+
     - name: Set Up Go Parameters
       id: setup-go-params
       if: ${{ inputs.setup-go == 'true' }}
