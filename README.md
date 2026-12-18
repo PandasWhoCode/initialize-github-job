@@ -7,7 +7,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 - Security hardening with Step Security's Harden Runner (configurable egress policy)
 - Repository checkout with configurable options
 - Multi-language support (Node.js, Java, Python, Go, Rust, Swift)
-- Build tool setup (Gradle, Task, gomplate, jq, kubectl, Teleport)
+- Build tool setup (Gradle, Task, gomplate, jq, kubectl, Teleport, Helm, kind)
 - Automatic caching for dependencies and build artifacts
 
 ## Usage
@@ -190,6 +190,27 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | setup-teleport   | Whether to setup Teleport Client   | No       | false   |
 | teleport-version | Teleport Client version to use     | No       | 18.4.0  |
 
+**Helm**
+
+| Input        | Description             | Required | Default |
+|--------------|-------------------------|----------|---------|
+| setup-helm   | Whether to setup Helm   | No       | false   |
+| helm-version | Helm version to use     | No       | v4.3.3  |
+
+> Helm is installed with `checksum-policy: required`, so a release without a published checksum
+> fails the step instead of installing unverified.
+
+**kind**
+
+| Input        | Description                  | Required | Default |
+|--------------|------------------------------|----------|---------|
+| setup-kind   | Whether to setup kind        | No       | false   |
+| kind-version | kind version to use          | No       | v0.33.0 |
+
+> `setup-kind` installs the `kind` binary only; it does not create a cluster. Run
+> `kind create cluster` in a later step when you need one. kind's installer also puts `kubectl`
+> on the `PATH`, pinned to the `kubectl-version` input, so the two stay in step.
+
 ### Outputs
 
 **Checkout Outputs**
@@ -241,6 +262,10 @@ Common steps for initializing a job for GitHub actions. This composite action co
 **SemVer Outputs**
 
 - `semver-version`: The installed semver version
+
+**Helm Outputs**
+
+- `helm-path`: Path to the cached helm binary
 
 ## Examples
 
@@ -320,6 +345,20 @@ network traffic that has not been explicitly allowed by the runner's policy.
   with:
     egress-policy: 'block'
     checkout: 'true'
+```
+
+**Kubernetes Tooling with a kind Cluster**
+
+```yaml
+- uses: PandasWhoCode/initialize-github-job@v1
+  with:
+    checkout: 'true'
+    setup-kubectl: 'true'
+    setup-helm: 'true'
+    setup-kind: 'true'
+
+- name: Create kind Cluster
+  run: kind create cluster --wait 60s
 ```
 
 ## License

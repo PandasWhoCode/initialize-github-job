@@ -202,6 +202,22 @@ inputs:
     description: 'Teleport Client version to use (e.g. 18.4.0)'
     required: false
     default: '18.4.0'
+  setup-helm:
+    description: 'Whether to setup Helm'
+    required: false
+    default: 'false'
+  helm-version:
+    description: 'Helm version to use (e.g. v4.3.3)'
+    required: false
+    default: 'v4.3.3'
+  setup-kind:
+    description: 'Whether to setup kind (installs the kind binary only; no cluster is created)'
+    required: false
+    default: 'false'
+  kind-version:
+    description: 'kind version to use (e.g. v0.33.0)'
+    required: false
+    default: 'v0.33.0'
 
 # expose outputs from the sub-actions
 outputs:
@@ -274,6 +290,9 @@ outputs:
   semver-version:
     description: 'The installed semver version.'
     value: ${{ steps.setup-semver.outputs.version }}
+  helm-path:
+    description: 'Path to the cached helm binary.'
+    value: ${{ steps.setup-helm.outputs.helm-path }}
 
 runs:
   using: 'composite'
@@ -677,6 +696,50 @@ runs:
         echo "::group::Show deterministic-zip Version Info"
         deterministic-zip --version
         echo "::endgroup::"
+
+    - name: Set Up Helm Parameters
+      id: setup-helm-params
+      if: ${{ inputs.setup-helm == 'true' }}
+      shell: bash
+      env:
+        HELM_VERSION: ${{ inputs.helm-version }}
+      run: |
+        echo "::group::Setting up Helm"
+        echo "Version: ${HELM_VERSION}"
+        echo "::endgroup::"
+
+    - name: Install Helm
+      id: setup-helm
+      if: ${{ inputs.setup-helm == 'true' }}
+      uses: step-security/setup-helm@d6c52855952f912d0ee11db1899b5429b3ddc654 # v5.1.0
+      with:
+        version: ${{ inputs.helm-version }}
+        checksum-policy: required
+
+    - name: Set Up Kind Parameters
+      id: setup-kind-params
+      if: ${{ inputs.setup-kind == 'true' }}
+      shell: bash
+      env:
+        KIND_VERSION: ${{ inputs.kind-version }}
+        KUBECTL_VERSION: ${{ inputs.kubectl-version }}
+      run: |
+        echo "::group::Setting up Kind"
+        echo "Version: ${KIND_VERSION}"
+        echo "kubectl Version: ${KUBECTL_VERSION}"
+        echo "::endgroup::"
+
+    # kind-action always installs kubectl alongside kind, so pin it to the kubectl-version
+    # input. This step runs before Install KubeCtl so an explicit setup-kubectl stays first on PATH.
+    - name: Install Kind
+      id: setup-kind
+      if: ${{ inputs.setup-kind == 'true' }}
+      uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+      with:
+        version: ${{ inputs.kind-version }}
+        kubectl_version: ${{ inputs.kubectl-version }}
+        install_only: true
+        ignore_failed_clean: true
 
     - name: Set Up KubeCtl Parameters
       id: setup-kubectl-params

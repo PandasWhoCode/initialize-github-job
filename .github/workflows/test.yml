@@ -70,6 +70,10 @@ jobs:
           kubectl-version: 'v1.33.0'
           setup-teleport: true
           teleport-version: '18.4.0'
+          setup-helm: true
+          helm-version: 'v4.3.3'
+          setup-kind: true
+          kind-version: 'v0.33.0'
 
       - name: Verify Setup
         run: |
@@ -141,6 +145,13 @@ jobs:
           echo "::endgroup::"
           echo "::group::Verify Teleport Client Installation"
             tsh version
+          echo "::endgroup::"
+          echo "::group::Verify Helm Installation"
+            echo "Helm Path: ${{ steps.test-all.outputs.helm-path }}"
+            helm version --short
+          echo "::endgroup::"
+          echo "::group::Verify kind Installation"
+            kind version
           echo "::endgroup::"
 
   test-egress-policy:
@@ -725,5 +736,125 @@ jobs:
           echo "tsh reported: ${ACTUAL}"
           if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
             echo "Expected Teleport version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+  test-setup-helm:
+    name: Test Setup Helm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup Helm Action
+        uses: ./
+        id: test-setup-helm
+        with:
+          setup-helm: true
+
+      - name: Verify Helm Installation
+        env:
+          HELM_PATH: ${{ steps.test-setup-helm.outputs.helm-path }}
+        run: |
+          echo "Helm Path: ${HELM_PATH}"
+          helm version --short
+
+  test-setup-helm-custom-version:
+    name: Test Setup Helm (custom version)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup Helm Action (non-default version)
+        uses: ./
+        with:
+          setup-helm: true
+          helm-version: 'v3.22.2'
+
+      - name: Verify Helm Version Matches Input
+        env:
+          EXPECTED_VERSION: v3.22.2
+        run: |
+          ACTUAL="$(helm version --short)"
+          echo "helm reported: ${ACTUAL}"
+          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+            echo "Expected Helm version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+  test-setup-kind:
+    name: Test Setup kind
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup kind Action
+        uses: ./
+        with:
+          setup-kind: true
+
+      - name: Verify kind Installation
+        run: |
+          kind version
+
+      # kind-action installs kubectl too; it should follow the kubectl-version input default.
+      - name: Verify kubectl Installed by kind Matches kubectl-version Default
+        env:
+          EXPECTED_VERSION: v1.33.0
+        run: |
+          ACTUAL="$(kubectl version --client)"
+          echo "kubectl reported: ${ACTUAL}"
+          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+            echo "Expected kubectl version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+  test-setup-kind-custom-version:
+    name: Test Setup kind (custom version)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup kind Action (non-default version)
+        uses: ./
+        with:
+          setup-kind: true
+          kind-version: 'v0.32.0'
+
+      - name: Verify kind Version Matches Input
+        env:
+          EXPECTED_VERSION: v0.32.0
+        run: |
+          ACTUAL="$(kind version)"
+          echo "kind reported: ${ACTUAL}"
+          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+            echo "Expected kind version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
