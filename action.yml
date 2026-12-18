@@ -61,6 +61,11 @@ inputs:
   node-cache:
     description: 'Used to specify a package manager for caching (npm, yarn, pnpm)'
     required: false
+  node-cache-dependency-path:
+    description: >
+      Path to the dependency lock file(s) used for the Node.js cache key (e.g. app/package-lock.json).
+      Supports wildcards or a newline-separated list. Defaults to the lock file in the repository root.
+    required: false
   node-check-latest:
     description: 'Whether to check for the latest Node.js version'
     required: false
@@ -455,11 +460,13 @@ runs:
       shell: bash
       env:
         NODE_VERSION_FILE: ${{ inputs.node-version-file }}
+        NODE_CACHE_DEPENDENCY_PATH: ${{ inputs.node-cache-dependency-path }}
       run: |
         echo "::group::Setting up NodeJS."
         echo "Version: ${{ inputs.node-version }}"
         echo "Version File: ${NODE_VERSION_FILE}"
         echo "Cache: ${{ inputs.node-cache }}"
+        echo "Cache Dependency Path: ${NODE_CACHE_DEPENDENCY_PATH}"
         echo "Check Latest: ${{ inputs.node-check-latest }}"
         echo "Registry URL: ${{ inputs.node-registry || 'https://registry.npmjs.org/' }}"
         echo "::endgroup::"
@@ -472,6 +479,7 @@ runs:
         node-version: ${{ inputs.node-version }}
         node-version-file: ${{ inputs.node-version-file }}
         cache: ${{ inputs.node-cache }}
+        cache-dependency-path: ${{ inputs.node-cache-dependency-path }}
         check-latest: ${{ inputs.node-check-latest == 'true' }}
         registry-url: ${{ inputs.node-registry || 'https://registry.npmjs.org/' }}
 

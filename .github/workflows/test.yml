@@ -388,6 +388,61 @@ jobs:
             exit 1
           fi
 
+  # The repository root has no lock file, so setup-node's npm cache only succeeds if
+  # node-cache-dependency-path reaches it and points at the lock file in the subdirectory.
+  test-setup-node-cache-dependency-path:
+    name: Test Setup Node.js Action (cache dependency path)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Write app/package.json and app/package-lock.json
+        run: |
+          mkdir -p app
+          cat > app/package.json <<'JSON'
+          {
+            "name": "cache-dependency-path-test",
+            "private": true
+          }
+          JSON
+          cat > app/package-lock.json <<'JSON'
+          {
+            "name": "cache-dependency-path-test",
+            "lockfileVersion": 3,
+            "requires": true,
+            "packages": {
+              "": {
+                "name": "cache-dependency-path-test"
+              }
+            }
+          }
+          JSON
+
+      - name: Run Setup Node.js Action (cache dependency path)
+        uses: ./
+        id: test-setup-node-cache-dependency-path
+        with:
+          setup-node: true
+          node-version: '22'
+          node-cache: 'npm'
+          node-cache-dependency-path: 'app/package-lock.json'
+
+      - name: Verify Node.js Outputs
+        env:
+          NODE_VERSION: ${{ steps.test-setup-node-cache-dependency-path.outputs.node-version }}
+          NODE_CACHE_HIT: ${{ steps.test-setup-node-cache-dependency-path.outputs.node-cache-hit }}
+        run: |
+          echo "Node.js Version: ${NODE_VERSION}"
+          echo "Node.js Cache Hit: ${NODE_CACHE_HIT}"
+          node -v
+
   # Regression test for #53: node-cache: pnpm used to fail because pnpm was not installed.
   test-setup-node-pnpm-cache:
     name: Test Setup Node.js Action (pnpm cache)

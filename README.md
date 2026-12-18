@@ -74,16 +74,17 @@ Common steps for initializing a job for GitHub actions. This composite action co
 
 **Node.js**
 
-| Input             | Description                                                          | Required | Default                       |
-|-------------------|----------------------------------------------------------------------|----------|-------------------------------|
-| setup-node        | Whether to setup Node.js                                             | No       | -                             |
-| node-version      | Node.js version to use                                               | No       | -                             |
-| node-version-file | File containing the Node.js version (e.g. `.nvmrc`, `package.json`)  | No       | -                             |
-| node-cache        | Package manager for caching (npm, yarn, pnpm)                        | No       | -                             |
-| node-check-latest | Whether to check for the latest Node.js version                      | No       | -                             |
-| node-registry     | Registry URL to use for Node.js package installation and publishing  | No       | `https://registry.npmjs.org/` |
-| setup-pnpm        | Whether to setup pnpm (automatic when `node-cache` is `pnpm`)        | No       | false                         |
-| pnpm-version      | pnpm version to install (e.g. `10.34.10`)                            | No       | from `package.json`           |
+| Input                      | Description                                                         | Required | Default                       |
+|----------------------------|---------------------------------------------------------------------|----------|-------------------------------|
+| setup-node                 | Whether to setup Node.js                                            | No       | -                             |
+| node-version               | Node.js version to use                                              | No       | -                             |
+| node-version-file          | File containing the Node.js version (e.g. `.nvmrc`, `package.json`) | No       | -                             |
+| node-cache                 | Package manager for caching (npm, yarn, pnpm)                       | No       | -                             |
+| node-cache-dependency-path | Lock file path(s) for the cache key (e.g. `app/package-lock.json`)  | No       | -                             |
+| node-check-latest          | Whether to check for the latest Node.js version                     | No       | -                             |
+| node-registry              | Registry URL to use for Node.js package installation and publishing | No       | `https://registry.npmjs.org/` |
+| setup-pnpm                 | Whether to setup pnpm (automatic when `node-cache` is `pnpm`)       | No       | false                         |
+| pnpm-version               | pnpm version to install (e.g. `10.34.10`)                           | No       | from `package.json`           |
 
 > `actions/setup-node` needs `pnpm` on the `PATH` to locate the pnpm cache, so pnpm is installed
 > before Node.js whenever `setup-pnpm` is `true` or `node-cache` is `pnpm`. With no `pnpm-version`,
