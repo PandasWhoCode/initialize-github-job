@@ -731,7 +731,7 @@ jobs:
           ACTUAL="$(gomplate --version)"
           ESCAPED_EXPECTED_VERSION="$(printf '%s\n' "${EXPECTED_VERSION}" | sed 's/[][(){}.^$*+?|\\]/\\&/g')"
           echo "gomplate reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qE "(^|[^0-9.])${ESCAPED_EXPECTED_VERSION}([^0-9.]|$)"; then
+          if ! grep -qE "(^|[^0-9.])${ESCAPED_EXPECTED_VERSION}([^0-9.]|$)" <<< "${ACTUAL}"; then
             echo "Expected gomplate version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -784,7 +784,7 @@ jobs:
           ACTUAL="$(jq --version)"
           ESCAPED_EXPECTED_VERSION="$(printf '%s\n' "${EXPECTED_VERSION}" | sed 's/[][(){}.^$*+?|\\]/\\&/g')"
           echo "jq reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qE "(^jq-|[^0-9.])${ESCAPED_EXPECTED_VERSION}([^0-9.]|$)"; then
+          if ! grep -qE "(^jq-|[^0-9.])${ESCAPED_EXPECTED_VERSION}([^0-9.]|$)" <<< "${ACTUAL}"; then
             echo "Expected jq version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -888,7 +888,7 @@ jobs:
         run: |
           ACTUAL="$(kubectl version --client)"
           echo "kubectl reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected kubectl version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -940,7 +940,7 @@ jobs:
         run: |
           ACTUAL="$(tsh version)"
           echo "tsh reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected Teleport version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -996,7 +996,7 @@ jobs:
         run: |
           ACTUAL="$(helm version --short)"
           echo "helm reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected Helm version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1027,7 +1027,7 @@ jobs:
         run: |
           ACTUAL="$(helm version --short)"
           echo "helm reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected Helm version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1038,7 +1038,7 @@ jobs:
         run: |
           ACTUAL="$(kubectl version --client)"
           echo "kubectl reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected kubectl version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1072,7 +1072,7 @@ jobs:
         run: |
           ACTUAL="$(kubectl version --client)"
           echo "kubectl reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected kubectl version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1102,7 +1102,7 @@ jobs:
         run: |
           ACTUAL="$(kind version)"
           echo "kind reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected kind version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1133,7 +1133,7 @@ jobs:
         run: |
           ACTUAL="$(kind version)"
           echo "kind reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected kind version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1144,7 +1144,7 @@ jobs:
         run: |
           ACTUAL="$(kubectl version --client)"
           echo "kubectl reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected kubectl version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1186,7 +1186,7 @@ jobs:
         run: |
           ACTUAL="$(forge --version)"
           echo "forge reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected forge version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1220,7 +1220,7 @@ jobs:
         run: |
           ACTUAL="$(forge --version)"
           echo "forge reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected forge version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1284,7 +1284,7 @@ jobs:
           echo "Buildx Builder: ${BUILDX_NAME}"
           ACTUAL="$(docker buildx version)"
           echo "buildx reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected Buildx version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1327,7 +1327,7 @@ jobs:
         run: |
           ACTUAL="$(docker buildx version)"
           echo "buildx reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected Buildx version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1357,7 +1357,7 @@ jobs:
         run: |
           ACTUAL="$(grpcurl -version 2>&1)"
           echo "grpcurl reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected grpcurl version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1387,7 +1387,7 @@ jobs:
         run: |
           ACTUAL="$(grpcurl -version 2>&1)"
           echo "grpcurl reported: ${ACTUAL}"
-          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+          if ! grep -qF "${EXPECTED_VERSION}" <<< "${ACTUAL}"; then
             echo "Expected grpcurl version ${EXPECTED_VERSION}, got: ${ACTUAL}"
             exit 1
           fi
@@ -1419,11 +1419,11 @@ jobs:
           SHELLCHECK="$(shellcheck --version)"
           echo "actionlint reported: ${ACTION_LINT}"
           echo "shellcheck reported: ${SHELLCHECK}"
-          if ! echo "${ACTION_LINT}" | grep -qF "${EXPECTED_ACTION_LINT}"; then
+          if ! grep -qF "${EXPECTED_ACTION_LINT}" <<< "${ACTION_LINT}"; then
             echo "Expected actionlint version ${EXPECTED_ACTION_LINT}, got: ${ACTION_LINT}"
             exit 1
           fi
-          if ! echo "${SHELLCHECK}" | grep -qF "version: ${EXPECTED_SHELLCHECK}"; then
+          if ! grep -qF "version: ${EXPECTED_SHELLCHECK}" <<< "${SHELLCHECK}"; then
             echo "Expected shellcheck version ${EXPECTED_SHELLCHECK}, got: ${SHELLCHECK}"
             exit 1
           fi
@@ -1446,7 +1446,7 @@ jobs:
             exit 1
           fi
           echo "${OUTPUT}"
-          if ! echo "${OUTPUT}" | grep -qF "SC2086"; then
+          if ! grep -qF "SC2086" <<< "${OUTPUT}"; then
             echo "actionlint failed without a shellcheck SC2086 finding; shellcheck may not be in use"
             exit 1
           fi
@@ -1484,11 +1484,11 @@ jobs:
           SHELLCHECK="$(shellcheck --version)"
           echo "actionlint reported: ${ACTION_LINT}"
           echo "shellcheck reported: ${SHELLCHECK}"
-          if ! echo "${ACTION_LINT}" | grep -qF "${EXPECTED_ACTION_LINT}"; then
+          if ! grep -qF "${EXPECTED_ACTION_LINT}" <<< "${ACTION_LINT}"; then
             echo "Expected actionlint version ${EXPECTED_ACTION_LINT}, got: ${ACTION_LINT}"
             exit 1
           fi
-          if ! echo "${SHELLCHECK}" | grep -qF "version: ${EXPECTED_SHELLCHECK}"; then
+          if ! grep -qF "version: ${EXPECTED_SHELLCHECK}" <<< "${SHELLCHECK}"; then
             echo "Expected shellcheck version ${EXPECTED_SHELLCHECK}, got: ${SHELLCHECK}"
             exit 1
           fi
