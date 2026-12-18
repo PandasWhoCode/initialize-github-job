@@ -196,9 +196,9 @@ inputs:
     required: false
     default: 'false'
   kubectl-version:
-    description: 'kubectl version to use (e.g. v1.33.0)'
+    description: 'kubectl version to use (e.g. v1.37.0)'
     required: false
-    default: 'v1.33.0'
+    default: 'v1.37.0'
   setup-teleport:
     description: 'Whether to setup Teleport Client'
     required: false

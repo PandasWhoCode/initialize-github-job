@@ -182,7 +182,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | Input           | Description               | Required | Default |
 |-----------------|---------------------------|----------|---------|
 | setup-kubectl   | Whether to setup kubectl  | No       | false   |
-| kubectl-version | kubectl version to use    | No       | v1.33.0 |
+| kubectl-version | kubectl version to use    | No       | v1.37.0 |
 
 **Teleport**
 

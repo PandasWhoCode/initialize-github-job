@@ -67,7 +67,7 @@ jobs:
           setup-semver: true
           setup-deterministic-zip: true
           setup-kubectl: true
-          kubectl-version: 'v1.33.0'
+          kubectl-version: 'v1.37.0'
           setup-teleport: true
           teleport-version: '18.4.0'
           setup-helm: true
@@ -907,7 +907,7 @@ jobs:
       # kind-action installs kubectl too; it should follow the kubectl-version input default.
       - name: Verify kubectl Installed by kind Matches kubectl-version Default
         env:
-          EXPECTED_VERSION: v1.33.0
+          EXPECTED_VERSION: v1.37.0
         run: |
           ACTUAL="$(kubectl version --client)"
           echo "kubectl reported: ${ACTUAL}"
