@@ -7,7 +7,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 - Security hardening with Step Security's Harden Runner (configurable egress policy)
 - Repository checkout with configurable options
 - Multi-language support (Node.js, Java, Python, Go, Rust, Swift)
-- Build tool setup (Gradle, Task, gomplate, jq, kubectl, Teleport, Helm, kind, Foundry)
+- Build tool setup (Gradle, Task, gomplate, jq, kubectl, Teleport, Helm, kind, Foundry, Docker, Buildx, grpcurl, actionlint, shellcheck)
 - Automatic caching for dependencies and build artifacts
 
 ## Usage
@@ -237,6 +237,42 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | foundry-cache-key          | Cache key for Foundry data                                   | No       | `${{ github.job }}-${{ github.sha }}` |
 | foundry-cache-restore-keys | Newline-separated cache restore keys for Foundry data        | No       | `${{ github.job }}-`                  |
 
+**Docker and Buildx**
+
+| Input          | Description                     | Required | Default  |
+|----------------|---------------------------------|----------|----------|
+| setup-docker   | Whether to setup Docker CE      | No       | false    |
+| docker-version | Docker CE version to use        | No       | v29.10.2 |
+| setup-buildx   | Whether to setup Docker Buildx  | No       | false    |
+| buildx-version | Docker Buildx version to use    | No       | v0.39.1  |
+
+> GitHub-hosted Linux runners already ship Docker and Buildx; these options are mainly for pinning
+> versions, self-hosted runners and macOS. Buildx is set up after Docker, so its builder uses the
+> Docker daemon that `setup-docker` started.
+
+**grpcurl**
+
+| Input           | Description               | Required | Default |
+|-----------------|---------------------------|----------|---------|
+| setup-grpcurl   | Whether to setup grpcurl  | No       | false   |
+| grpcurl-version | grpcurl version to use    | No       | v1.9.4  |
+
+> grpcurl is installed from its release archive and verified against the release's checksums file,
+> so Go is not needed. Supports Linux/macOS on `x86_64`/`arm64`.
+
+**actionlint and shellcheck**
+
+| Input               | Description                                                     | Required | Default |
+|---------------------|-----------------------------------------------------------------|----------|---------|
+| setup-action-lint   | Whether to setup actionlint and the shellcheck it uses          | No       | false   |
+| action-lint-version | actionlint version to use                                       | No       | v1.7.12 |
+| shellcheck-version  | shellcheck version to use (pinned versions: v0.12.0, v0.11.0)   | No       | v0.12.0 |
+
+> actionlint only checks `run:` scripts when `shellcheck` is on the `PATH`, so both are installed
+> together. actionlint is verified against its release's checksums file. shellcheck publishes no
+> checksums, so its SHA-256 is pinned in the action per version and platform (fail-closed); any
+> other `shellcheck-version` fails the step. Supports Linux/macOS on `amd64`/`arm64`.
+
 ### Outputs
 
 **Checkout Outputs**
@@ -292,6 +328,11 @@ Common steps for initializing a job for GitHub actions. This composite action co
 **Helm Outputs**
 
 - `helm-path`: Path to the cached helm binary
+
+**Docker Outputs**
+
+- `docker-sock`: Docker socket path of the Docker CE daemon set up by `setup-docker`
+- `buildx-name`: Name of the Docker Buildx builder set up by `setup-buildx`
 
 ## Examples
 

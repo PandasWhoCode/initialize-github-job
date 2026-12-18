@@ -76,6 +76,15 @@ jobs:
           kind-version: 'v0.33.0'
           setup-foundry: true
           foundry-version: 'v1.11.0'
+          setup-docker: true
+          docker-version: 'v29.10.2'
+          setup-buildx: true
+          buildx-version: 'v0.39.1'
+          setup-grpcurl: true
+          grpcurl-version: 'v1.9.4'
+          setup-action-lint: true
+          action-lint-version: 'v1.7.12'
+          shellcheck-version: 'v0.12.0'
 
       - name: Verify Setup
         run: |
@@ -159,6 +168,19 @@ jobs:
             forge --version
             cast --version
             anvil --version
+          echo "::endgroup::"
+          echo "::group::Verify Docker and Buildx Installation"
+            echo "Docker Socket: ${{ steps.test-all.outputs.docker-sock }}"
+            echo "Buildx Builder: ${{ steps.test-all.outputs.buildx-name }}"
+            docker version
+            docker buildx version
+          echo "::endgroup::"
+          echo "::group::Verify grpcurl Installation"
+            grpcurl -version
+          echo "::endgroup::"
+          echo "::group::Verify actionlint and shellcheck Installation"
+            actionlint -version
+            shellcheck --version
           echo "::endgroup::"
 
   test-egress-policy:
@@ -1200,5 +1222,314 @@ jobs:
           echo "forge reported: ${ACTUAL}"
           if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
             echo "Expected forge version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+  test-setup-docker:
+    name: Test Setup Docker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup Docker Action
+        uses: ./
+        id: test-setup-docker
+        with:
+          setup-docker: true
+
+      - name: Verify Docker Server Version Matches Default
+        env:
+          EXPECTED_VERSION: 29.10.2
+          DOCKER_SOCK: ${{ steps.test-setup-docker.outputs.docker-sock }}
+        run: |
+          echo "Docker Socket: ${DOCKER_SOCK}"
+          ACTUAL="$(docker version --format '{{.Server.Version}}')"
+          echo "docker server reported: ${ACTUAL}"
+          if [ "${ACTUAL}" != "${EXPECTED_VERSION}" ]; then
+            echo "Expected Docker server version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+  test-setup-buildx:
+    name: Test Setup Buildx
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup Buildx Action
+        uses: ./
+        id: test-setup-buildx
+        with:
+          setup-buildx: true
+
+      - name: Verify Buildx Version Matches Default
+        env:
+          EXPECTED_VERSION: v0.39.1
+          BUILDX_NAME: ${{ steps.test-setup-buildx.outputs.buildx-name }}
+        run: |
+          echo "Buildx Builder: ${BUILDX_NAME}"
+          ACTUAL="$(docker buildx version)"
+          echo "buildx reported: ${ACTUAL}"
+          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+            echo "Expected Buildx version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+  test-setup-docker-and-buildx-custom-version:
+    name: Test Setup Docker and Buildx (custom versions)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup Docker and Buildx Action (non-default versions)
+        uses: ./
+        with:
+          setup-docker: true
+          docker-version: 'v28.5.2'
+          setup-buildx: true
+          buildx-version: 'v0.38.0'
+
+      - name: Verify Docker Server Version Matches Input
+        env:
+          EXPECTED_VERSION: 28.5.2
+        run: |
+          ACTUAL="$(docker version --format '{{.Server.Version}}')"
+          echo "docker server reported: ${ACTUAL}"
+          if [ "${ACTUAL}" != "${EXPECTED_VERSION}" ]; then
+            echo "Expected Docker server version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+      - name: Verify Buildx Version Matches Input
+        env:
+          EXPECTED_VERSION: v0.38.0
+        run: |
+          ACTUAL="$(docker buildx version)"
+          echo "buildx reported: ${ACTUAL}"
+          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+            echo "Expected Buildx version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+  test-setup-grpcurl:
+    name: Test Setup grpcurl
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup grpcurl Action
+        uses: ./
+        with:
+          setup-grpcurl: true
+
+      # grpcurl prints its version to stderr.
+      - name: Verify grpcurl Version Matches Default
+        env:
+          EXPECTED_VERSION: v1.9.4
+        run: |
+          ACTUAL="$(grpcurl -version 2>&1)"
+          echo "grpcurl reported: ${ACTUAL}"
+          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+            echo "Expected grpcurl version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+  test-setup-grpcurl-custom-version:
+    name: Test Setup grpcurl (custom version)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup grpcurl Action (non-default version)
+        uses: ./
+        with:
+          setup-grpcurl: true
+          grpcurl-version: 'v1.9.3'
+
+      - name: Verify grpcurl Version Matches Input
+        env:
+          EXPECTED_VERSION: v1.9.3
+        run: |
+          ACTUAL="$(grpcurl -version 2>&1)"
+          echo "grpcurl reported: ${ACTUAL}"
+          if ! echo "${ACTUAL}" | grep -qF "${EXPECTED_VERSION}"; then
+            echo "Expected grpcurl version ${EXPECTED_VERSION}, got: ${ACTUAL}"
+            exit 1
+          fi
+
+  test-setup-action-lint:
+    name: Test Setup actionlint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup actionlint Action
+        uses: ./
+        with:
+          setup-action-lint: true
+
+      - name: Verify actionlint and shellcheck Versions Match Defaults
+        env:
+          EXPECTED_ACTION_LINT: 1.7.12
+          EXPECTED_SHELLCHECK: 0.12.0
+        run: |
+          ACTION_LINT="$(actionlint -version)"
+          SHELLCHECK="$(shellcheck --version)"
+          echo "actionlint reported: ${ACTION_LINT}"
+          echo "shellcheck reported: ${SHELLCHECK}"
+          if ! echo "${ACTION_LINT}" | grep -qF "${EXPECTED_ACTION_LINT}"; then
+            echo "Expected actionlint version ${EXPECTED_ACTION_LINT}, got: ${ACTION_LINT}"
+            exit 1
+          fi
+          if ! echo "${SHELLCHECK}" | grep -qF "version: ${EXPECTED_SHELLCHECK}"; then
+            echo "Expected shellcheck version ${EXPECTED_SHELLCHECK}, got: ${SHELLCHECK}"
+            exit 1
+          fi
+
+      # An unquoted variable in a run: script is a shellcheck finding (SC2086). actionlint reports it
+      # only if it found shellcheck on the PATH, which is the point of installing the two together.
+      - name: Verify actionlint Runs shellcheck on run Scripts
+        run: |
+          mkdir -p "${RUNNER_TEMP}/lint/.github/workflows"
+          cat > "${RUNNER_TEMP}/lint/.github/workflows/sample.yml" <<'YAML'
+          on: push
+          jobs:
+            sample:
+              runs-on: ubuntu-latest
+              steps:
+                - run: echo $HOME
+          YAML
+          if OUTPUT="$(actionlint -no-color "${RUNNER_TEMP}/lint/.github/workflows/sample.yml" 2>&1)"; then
+            echo "actionlint passed, but it should have reported SC2086 through shellcheck"
+            exit 1
+          fi
+          echo "${OUTPUT}"
+          if ! echo "${OUTPUT}" | grep -qF "SC2086"; then
+            echo "actionlint failed without a shellcheck SC2086 finding; shellcheck may not be in use"
+            exit 1
+          fi
+
+      - name: Verify actionlint Passes This Repository's Workflows
+        run: |
+          actionlint
+
+  test-setup-action-lint-custom-version:
+    name: Test Setup actionlint (custom versions)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup actionlint Action (non-default versions)
+        uses: ./
+        with:
+          setup-action-lint: true
+          action-lint-version: 'v1.7.11'
+          shellcheck-version: 'v0.11.0'
+
+      - name: Verify actionlint and shellcheck Versions Match Inputs
+        env:
+          EXPECTED_ACTION_LINT: 1.7.11
+          EXPECTED_SHELLCHECK: 0.11.0
+        run: |
+          ACTION_LINT="$(actionlint -version)"
+          SHELLCHECK="$(shellcheck --version)"
+          echo "actionlint reported: ${ACTION_LINT}"
+          echo "shellcheck reported: ${SHELLCHECK}"
+          if ! echo "${ACTION_LINT}" | grep -qF "${EXPECTED_ACTION_LINT}"; then
+            echo "Expected actionlint version ${EXPECTED_ACTION_LINT}, got: ${ACTION_LINT}"
+            exit 1
+          fi
+          if ! echo "${SHELLCHECK}" | grep -qF "version: ${EXPECTED_SHELLCHECK}"; then
+            echo "Expected shellcheck version ${EXPECTED_SHELLCHECK}, got: ${SHELLCHECK}"
+            exit 1
+          fi
+
+  test-setup-action-lint-invalid-input:
+    name: Test Setup actionlint (invalid input)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup actionlint Action (malformed version)
+        id: malformed-version
+        continue-on-error: true
+        uses: ./
+        with:
+          setup-action-lint: true
+          action-lint-version: '1.7.12'
+
+      - name: Run Setup actionlint Action (unpinned shellcheck version)
+        id: unpinned-shellcheck
+        continue-on-error: true
+        uses: ./
+        with:
+          setup-action-lint: true
+          shellcheck-version: 'v0.10.0'
+
+      - name: Verify Both Runs Failed
+        env:
+          MALFORMED_OUTCOME: ${{ steps.malformed-version.outcome }}
+          UNPINNED_OUTCOME: ${{ steps.unpinned-shellcheck.outcome }}
+        run: |
+          echo "malformed action-lint-version outcome: ${MALFORMED_OUTCOME}"
+          echo "unpinned shellcheck-version outcome: ${UNPINNED_OUTCOME}"
+          if [ "${MALFORMED_OUTCOME}" != "failure" ] || [ "${UNPINNED_OUTCOME}" != "failure" ]; then
+            echo "Expected both runs to fail"
             exit 1
           fi
