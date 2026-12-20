@@ -114,7 +114,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 
 **UV**
 
-| Outputs                  | Description                                                                            | Required | Default                                                                              |
+| Inputs                  | Description                                                                            | Required | Default                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
 | setup-uv                 | Whether or not to setup UV                                                             | false    | -                                                                                    |
 | uv-version               | The UV version to install                                                              | false    | -                                                                                    |
