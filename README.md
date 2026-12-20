@@ -138,7 +138,7 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | -------------------- |
 | uv-version           |
 | uv-path              |
-| uvx-path             |
+| uv-uvx-path          |
 | uv-cache-hit         |
 | uv-venv              |
 | uv-python-version    |
