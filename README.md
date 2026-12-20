@@ -112,6 +112,39 @@ Common steps for initializing a job for GitHub actions. This composite action co
 > there with an error naming the glibc version required. On such runners, use an image with a newer
 > glibc, or leave `setup-python` off and install the image's own Python (e.g. `apt-get install python3`).
 
+**UV**
+
+| Inputs                   | Description                                                                            | Required | Default                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
+| setup-uv                 | Whether or not to setup UV                                                             | false    | -                                                                                    |
+| uv-version               | The UV version to install                                                              | false    | -                                                                                    |
+| uv-version-file          | UV version file to install from                                                        | false    | -                                                                                    |
+| uv-python-version        | Python version for UV to use                                                           | false    | -                                                                                    |
+| uv-activate-env          | Whether to activate the uv environment                                                 | false    | -                                                                                    |
+| uv-enable-cache          | Whether to enable caching for UV                                                       | false    | -                                                                                    |
+| uv-cache-dependency-glob | Glob pattern to match files for the WD to the cache                                    | false    | [See action](https://github.com/step-security/setup-uv/blob/95bad249d015f9bc98dba3452b68580c38af759d/action.yml#L48) |
+| uv-cache-suffix          | Suffix for the cache key                                                               | false    | -                                                                                    |
+| uv-cache-python          | Upload managed Python instlalations to the GH Action cache                             | false    | -                                                                                    |
+| uv-venv-path             | Path to the UV virtual environment                                                     | false    | -                                                                                    |
+| uv-token                 | GitHub token for uv authentication                                                     | false    | -                                                                                    |
+| uv-tool-dir              | Path to the uv tool directory                                                          | false    | -                                                                                    |
+| uv-tool-bin-dir          | Path to the UV tool binary directory                                                   | false    | -                                                                                    |
+| uv-checksum              | The checksum of the UV version to install                                              | false    | -                                                                                    |
+
+> `uv-cache-dependency-glob` defaults to the same defaults as
+> `step-security/setup-uv`'s `cache-dependency-glob` input.
+
+| Outputs              |
+| -------------------- |
+| uv-version           |
+| uv-path              |
+| uv-uvx-path          |
+| uv-cache-hit         |
+| uv-venv              |
+| uv-python-version    |
+| uv-python-runtime-id |
+| uv-python-cache-hit  |
+
 **Go**
 
 | Input           | Description                    | Required | Default |
@@ -120,7 +153,6 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | go-version      | Go version to use              | No       | -       |
 | go-cache        | Whether to cache Go modules    | No       | true    |
 | go-architecture | Target architecture (x86, x64) | No       | -       |
-
 
 **Rust**
 

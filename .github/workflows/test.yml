@@ -41,7 +41,7 @@ jobs:
           checkout-fetch-depth: 0
           checkout-ref: main
           checkout-token: ${{ secrets.GITHUB_TOKEN }}
-          checkout-path: '.'
+          checkout-path: 'checkout-test'
           checkout-persist: true
           checkout-submodules: false
           setup-java: true
@@ -85,6 +85,9 @@ jobs:
           setup-action-lint: true
           action-lint-version: 'v1.7.12'
           shellcheck-version: 'v0.12.0'
+          setup-uv: 'true'
+          uv-version: 'latest'
+          uv-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify Setup
         run: |
@@ -181,6 +184,16 @@ jobs:
           echo "::group::Verify actionlint and shellcheck Installation"
             actionlint -version
             shellcheck --version
+          echo "::endgroup::"
+          echo "::group::Verify UV Installation"
+            echo "UV Version: ${{ steps.test-all.outputs.uv-version }}"
+            echo "UV Path: ${{ steps.test-all.outputs.uv-path }}"
+            echo "UVX Path: ${{ steps.test-all.outputs.uv-uvx-path }}"
+            echo "Cache Hit: ${{ steps.test-all.outputs.uv-cache-hit }}"
+            echo "Venv: ${{ steps.test-all.outputs.uv-venv }}"
+            echo "Python Version: ${{ steps.test-all.outputs.uv-python-version }}"
+            echo "Python Runtime ID: ${{ steps.test-all.outputs.uv-python-runtime-id }}"
+            echo "Python Cache Hit: ${{ steps.test-all.outputs.uv-python-cache-hit }}"
           echo "::endgroup::"
 
   test-egress-policy:
@@ -576,6 +589,39 @@ jobs:
           echo "Python Cache Hit: ${{ steps.test-setup-python.outputs.python-cache-hit }}"
           python --version
           pip --version
+  
+  test-setup-uv:
+    name: Test Setup UV Action
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        id: harden-runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Setup UV Action
+        uses: ./
+        id: test-setup-uv
+        with:
+          setup-uv: true
+          uv-version: 'latest'
+          uv-token: ${{ secrets.GITHUB_TOKEN }}
+          uv-activate-env: true
+
+      - name: Verify UV Outputs
+        run: |
+          echo "UV Version: ${{ steps.test-setup-uv.outputs.uv-version }}"
+          echo "UV Path: ${{ steps.test-setup-uv.outputs.uv-path }}"
+          echo "UVX Path: ${{ steps.test-setup-uv.outputs.uv-uvx-path }}"
+          echo "Cache Hit: ${{ steps.test-setup-uv.outputs.uv-cache-hit }}"
+          echo "Venv: ${{ steps.test-setup-uv.outputs.uv-venv }}"
+          echo "Python Version: ${{ steps.test-setup-uv.outputs.uv-python-version }}"
+          echo "Python Runtime ID: ${{ steps.test-setup-uv.outputs.uv-python-runtime-id }}"
+          echo "Python Cache Hit: ${{ steps.test-setup-uv.outputs.uv-python-cache-hit }}"
 
   test-setup-go:
     name: Test Setup Go Action

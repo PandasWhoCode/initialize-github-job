@@ -132,6 +132,59 @@ inputs:
   python-cache:
     description: 'Used to specify a package manager for caching (pip, pipenv, poetry)'
     required: false
+  setup-uv:
+    description: 'Whether to setup uv'
+    required: false
+  uv-version:
+    description: 'uv version to use'
+    required: false
+  uv-version-file:
+    description: 'Path to a file containing the uv version to use'
+    required: false
+  uv-python-version:
+    description: 'Python version to use for uv'
+    required: false
+  uv-activate-env:
+    description: 'Whether to activate the uv environment'
+    required: false
+    default: 'false'
+  uv-enable-cache:
+    description: 'Whether to enable caching for uv'
+    required: false
+    default: 'auto'
+  uv-cache-dependency-glob:
+    description:
+      "Glob pattern to match files relative to the working directory to control
+      the cache."
+    default: |
+      **/*requirements*.txt
+      **/*requirements*.in
+      **/*constraints*.txt
+      **/*constraints*.in
+      **/pyproject.toml
+      **/uv.lock
+      **/*.py.lock
+  uv-cache-suffix:
+    description: "Suffix for the cache key"
+    required: false
+  uv-cache-python:
+    description: "Upload managed Python installations to the Github Actions cache."
+    default: "false"
+  uv-venv-path:
+    description: 'Path to the uv virtual environment'
+    required: false
+  uv-token:
+    description: 'Token for uv authentication'
+    required: false
+  uv-tool-dir:
+    description: 'Path to the uv tool directory'
+    required: false
+  uv-tool-bin-dir:
+    description: 'Path to the uv tool binary directory'
+    required: false
+  uv-checksum:
+    description: "The checksum of the uv version to install"
+    required: false
   setup-go:
     description: 'Whether to setup Go'
     required: false
@@ -350,6 +403,30 @@ outputs:
   python-path:
     description: "The absolute path to the Python or PyPy executable."
     value: ${{ steps.setup-python.outputs.python-path }}
+  uv-version:
+    description: "The installed uv version. Useful when using latest."
+    value: ${{ steps.setup-uv-env.outputs.uv-version }}
+  uv-path:
+    description: "The path to the installed uv binary."
+    value: ${{ steps.setup-uv-env.outputs.uv-path }}
+  uv-uvx-path:
+    description: "The path to the installed uvx binary."
+    value: ${{ steps.setup-uv-env.outputs.uvx-path }}
+  uv-cache-hit:
+    description: "A boolean value to indicate a cache entry was found"
+    value: ${{ steps.setup-uv-env.outputs.cache-hit }}
+  uv-venv:
+    description: "Path to the activated venv if activate-environment is true"
+    value: ${{ steps.setup-uv-env.outputs.venv }}
+  uv-python-version:
+    description: "The Python version that was set."
+    value: ${{ steps.setup-uv-env.outputs.python-version }}
+  uv-python-runtime-id:
+    description: "An opaque identifier reported by uv for the activated venv's Python runtime. Empty when activate-environment is false."
+    value: ${{ steps.setup-uv-env.outputs.python-runtime-id }}
+  uv-python-cache-hit:
+    description: "A boolean indicating whether the Python cache was restored successfully."
+    value: ${{ steps.setup-uv-env.outputs.python-cache-hit }}
   go-version:
     description: 'The installed Go version. Useful when given a version range as input.'
     value: ${{ steps.setup-go.outputs.go-version }}
@@ -575,6 +652,60 @@ runs:
           echo "::error title=Python failed to run::${PYTHON_BIN} --version failed after setup-python reported success. See the output above."
         fi
         exit 1
+    
+    - name: Setup UV Parameters
+      id: setup-uv-params
+      if: ${{ inputs.setup-uv == 'true' }}
+      shell: bash
+      run: |
+        echo "uv-version: ${{ inputs.uv-version }}"
+        echo "uv-version-file: ${{ inputs.uv-version-file }}"
+        echo "uv-python-version: ${{ inputs.uv-python-version }}"
+        echo "uv-activate-env: ${{ inputs.uv-activate-env }}"
+        echo "uv-enable-cache: ${{ inputs.uv-enable-cache }}"
+        echo "uv-cache-dependency-glob: ${{ inputs.uv-cache-dependency-glob }}"
+        echo "uv-cache-suffix: ${{ inputs.uv-cache-suffix }}"
+        echo "uv-cache-python: ${{ inputs.uv-cache-python }}"
+        echo "uv-venv-path: ${{ inputs.uv-venv-path }}"
+        echo "uv-token: ${{ inputs.uv-token }}"
+        echo "uv-tool-dir: ${{ inputs.uv-tool-dir }}"
+        echo "uv-tool-bin-dir: ${{ inputs.uv-tool-bin-dir }}"
+        echo "uv-checksum: ${{ inputs.uv-checksum }}"
+    
+    - name: Setup UV
+      id: setup-uv-env
+      if: ${{ inputs.setup-uv == 'true' }}
+      uses: step-security/setup-uv@b49aac5576b90039e3e427495dda1a21aba6aaec # v10.3.3
+      with:
+        version: ${{ inputs.uv-version }}
+        version-file: ${{ inputs.uv-version-file }}
+        python-version: ${{ inputs.uv-python-version }}
+        activate-environment: ${{ inputs.uv-activate-env }}
+        enable-cache: ${{ inputs.uv-enable-cache }}
+        cache-dependency-glob: ${{ inputs.uv-cache-dependency-glob }}
+        cache-suffix: ${{ inputs.uv-cache-suffix }}
+        cache-python: ${{ inputs.uv-cache-python }}
+        venv-path: ${{ inputs.uv-venv-path }}
+        github-token: ${{ inputs.uv-token }}
+        tool-dir: ${{ inputs.uv-tool-dir }}
+        tool-bin-dir: ${{ inputs.uv-tool-bin-dir }}
+        checksum: ${{ inputs.uv-checksum }}
+
+    - name: Verify UV Configuration
+      id: verify-uv
+      if: ${{ inputs.setup-uv == 'true' }}
+      shell: bash
+      run: |
+        echo "::group::Verifying UV Configuration."
+        echo "UV Version: ${{ steps.setup-uv-env.outputs.uv-version }}"
+        echo "UV Path: ${{ steps.setup-uv-env.outputs.uv-path }}"
+        echo "UVX Path: ${{ steps.setup-uv-env.outputs.uvx-path }}"
+        echo "Cache Hit: ${{ steps.setup-uv-env.outputs.cache-hit }}"
+        echo "Venv: ${{ steps.setup-uv-env.outputs.venv }}"
+        echo "Python Version: ${{ steps.setup-uv-env.outputs.python-version }}"
+        echo "Python Runtime ID: ${{ steps.setup-uv-env.outputs.python-runtime-id }}"
+        echo "Python Cache Hit: ${{ steps.setup-uv-env.outputs.python-cache-hit }}"
+        echo "::endgroup::"
 
     - name: Set Up Go Parameters
       id: setup-go-params
