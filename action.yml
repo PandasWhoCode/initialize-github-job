@@ -185,9 +185,6 @@ inputs:
   uv-checksum:
     description: "The checksum of the uv version to install"
     required: false
-  uv-require-checksums:
-    description: "Require a SHA-256 checksum bundled with setup-uv or supplied through the checksum input."
-    default: "false"
   setup-go:
     description: 'Whether to setup Go'
     required: false
@@ -674,7 +671,6 @@ runs:
         echo "uv-tool-dir: ${{ inputs.uv-tool-dir }}"
         echo "uv-tool-bin-dir: ${{ inputs.uv-tool-bin-dir }}"
         echo "uv-checksum: ${{ inputs.uv-checksum }}"
-        echo "uv-require-checksums: ${{ inputs.uv-require-checksums }}"
     
     - name: Setup UV
       id: setup-uv-env
@@ -684,7 +680,7 @@ runs:
         version: ${{ inputs.uv-version }}
         version-file: ${{ inputs.uv-version-file }}
         python-version: ${{ inputs.uv-python-version }}
-        activate-env: ${{ inputs.uv-activate-env }}
+        activate-environment: ${{ inputs.uv-activate-env }}
         enable-cache: ${{ inputs.uv-enable-cache }}
         cache-dependency-glob: ${{ inputs.uv-cache-dependency-glob }}
         cache-suffix: ${{ inputs.uv-cache-suffix }}
@@ -694,7 +690,6 @@ runs:
         tool-dir: ${{ inputs.uv-tool-dir }}
         tool-bin-dir: ${{ inputs.uv-tool-bin-dir }}
         checksum: ${{ inputs.uv-checksum }}
-        require-checksums: ${{ inputs.uv-require-checksums }}
 
     - name: Verify UV Configuration
       id: verify-uv

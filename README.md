@@ -130,7 +130,6 @@ Common steps for initializing a job for GitHub actions. This composite action co
 | uv-tool-dir              | Path to the uv tool directory                                                          | false    | -                                                                                    |
 | uv-tool-bin-dir          | Path to the UV tool binary directory                                                   | false    | -                                                                                    |
 | uv-checksum              | The checksum of the UV version to install                                              | false    | -                                                                                    |
-| uv-require-checksums     | Whether to require a checksum bundled with setup-uv or supplied through checksum input | false    | -                                                                                    |
 
 > `uv-cache-dependency-glob` defaults to the same defaults as
 > `step-security/setup-uv`'s `cache-dependency-glob` input.
