@@ -412,7 +412,7 @@ outputs:
   uv-path:
     description: "The path to the installed uv binary."
     value: ${{ steps.setup-uv-env.outputs.uv-path }}
-  uvx-path:
+  uv-uvx-path:
     description: "The path to the installed uvx binary."
     value: ${{ steps.setup-uv-env.outputs.uvx-path }}
   uv-cache-hit:
