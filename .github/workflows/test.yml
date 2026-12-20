@@ -610,7 +610,7 @@ jobs:
           setup-uv: true
           uv-version: 'latest'
           uv-token: ${{ secrets.GITHUB_TOKEN }}
-          uv-activate-environment: true
+          uv-activate-env: true
 
       - name: Verify UV Outputs
         run: |
