@@ -188,7 +188,7 @@ jobs:
           echo "::group::Verify UV Installation"
             echo "UV Version: ${{ steps.test-all.outputs.uv-version }}"
             echo "UV Path: ${{ steps.test-all.outputs.uv-path }}"
-            echo "UVX Path: ${{ steps.test-all.outputs.uvx-path }}"
+            echo "UVX Path: ${{ steps.test-all.outputs.uv-uvx-path }}"
             echo "Cache Hit: ${{ steps.test-all.outputs.uv-cache-hit }}"
             echo "Venv: ${{ steps.test-all.outputs.uv-venv }}"
             echo "Python Version: ${{ steps.test-all.outputs.uv-python-version }}"
