@@ -675,7 +675,7 @@ runs:
     - name: Setup UV
       id: setup-uv-env
       if: ${{ inputs.setup-uv == 'true' }}
-      uses: step-security/setup-uv@b49aac5576b90039e3e427495dda1a21aba6aaec # v10.3.3
+      uses: step-security/setup-uv@735921155ca729504d763da083547973a90626fa # v10.4.2
       with:
         version: ${{ inputs.uv-version }}
         version-file: ${{ inputs.uv-version-file }}
